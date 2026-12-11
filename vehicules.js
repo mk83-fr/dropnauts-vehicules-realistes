@@ -1,9 +1,11 @@
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
-import { RECETTES } from "./recettes.js?v=1.2.0";
+import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.0";
+import { CHARS } from "./chars.js?v=1.3.0";
+const RECETTES = { ...RECETTES_BASE, ...CHARS };
 
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -41,6 +43,20 @@ const VARIANTES = {
     { k: "camion_mk3", mk: "Mk3", nom: "Camion Mk3", type: "6x6 cabine blindée", prop: "camion_mk3",
       stats: { hp: 420, armour: 5, speed: 7.5, cost: 120, build: 45, bbox: [7.6, 3.1, 2.6], info: "6x6 cabine blindée, trappe de tir, emporte 7, sans arme" } },
   ],
+  tank: [
+    { k: "char_mk1", mk: "Mk1", nom: "Char Mk1", type: "Char léger de reconnaissance", prop: "char_mk1",
+      stats: { hp: 520, armour: 8, speed: 7.5, cost: 150, build: 50,
+               turret: { prop: P("char_mk1_tourelle"), x: .2, y: 1.33, traverse: 1.6 }, gun: { fwd: .2, h: 1.73, barrel: 3.3 },
+               info: "char léger rapide, canon court, mitrailleuse de coupole" } },
+    { k: "char_mk2", mk: "Mk2", nom: "Char Mk2", type: "Char de combat moderne", prop: "char_mk2",
+      stats: { hp: 900, armour: 14, speed: 5.2, cost: 240, build: 80,
+               turret: { prop: P("char_mk2_tourelle"), x: -.3, y: 1.4, traverse: 1.3 }, gun: { fwd: -.3, h: 1.86, barrel: 5.8 },
+               info: "tourelle en flèche, jupes latérales, mitrailleuse téléopérée" } },
+    { k: "char_mk3", mk: "Mk3", nom: "Char Mk3", type: "Char lourd d'assaut", prop: "char_mk3",
+      stats: { hp: 1150, armour: 18, speed: 4.2, cost: 300, build: 95,
+               turret: { prop: P("char_mk3_tourelle"), x: -.2, y: 1.55, traverse: 1.0 }, gun: { fwd: -.2, h: 2.05, barrel: 6.55 },
+               info: "char lourd, blindage réactif, grilles anti-roquettes, 2 mitrailleuses" } },
+  ],
 };
 
 // --- construction d'un modèle à partir d'une recette JSON, avec dimensions réelles (bbox) et roues qui tournent.
@@ -74,7 +90,7 @@ function roues(r) {
 }
 
 function modele(id, r, bbox) {
-  const listeRoues = roues(r);
+  const listeRoues = r.wheel ? r.wheel : roues(r);
   return {
     id, name: id, bbox: bbox || undefined,
     build(n) {
@@ -104,7 +120,7 @@ function modele(id, r, bbox) {
           case "lathe": n.lathe(t, p.profile, x, y, z, o); break;
         }
       }
-      if (listeRoues.length) { const w = n.wheel || (n.wheel = []); for (const g of listeRoues) w.push({ tiles: g.tiles, pts: g.pts, z: g.z, w: g.w, r: g.r }); }
+      if (listeRoues.length) { const w = n.wheel || (n.wheel = []); for (const g of listeRoues) w.push(g.belt ? { ...g } : { tiles: g.tiles, pts: g.pts, z: g.z, w: g.w, r: g.r }); }
     },
   };
 }
@@ -150,7 +166,7 @@ export default function setup(api) {
     try { api.registerRecipe(id, modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
 
-  for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = roues(r).reduce((a, g) => a + g.pts.length, 0);
+  for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = (r.wheel || roues(r)).reduce((a, g) => a + (g.pts ? g.pts.length : 1), 0);
 
   // --- nouveaux véhicules : copies des véhicules du jeu avec leur modèle et leurs statistiques
   const table = api.getTable("VEHICLES") || {};
