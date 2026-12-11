@@ -1,0 +1,142 @@
+// Véhicules réalistes — Dropnauts
+// Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
+// et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
+import { RECETTES } from "./recettes.js?v=1.0.0";
+
+const VERSION = "1.0.0";
+const NS = "mickael.vehicules:";
+const P = (n) => NS + n;
+
+// Versions : clé du jeu → [Mk1, Mk2, Mk3]
+const VARIANTES = {
+  buggy: [
+    { k: "buggy_mk1", mk: "Mk1", nom: "Buggy Mk1", type: "Tout-terrain léger", prop: "buggy_mk1",
+      stats: { hp: 180, armour: 2, speed: 12.5, cost: 60, build: 30, gun: { fwd: .5, h: 1.96, barrel: .6 }, bbox: [3.4, 1.8, 1.9],
+               info: "tout-terrain ultraléger, arceaux, mitrailleuse sur pivot, 3 places" } },
+    { k: "buggy_mk2", mk: "Mk2", nom: "Buggy Mk2", type: "Véhicule d'attaque", prop: "buggy_mk2",
+      stats: { hp: 200, armour: 3, speed: 11, cost: 75, build: 35, gun: { fwd: -.15, h: 2.2, barrel: .7 }, bbox: [4.0, 2.2, 2.0],
+               info: "véhicule léger d'attaque, cage d'arceaux, mitrailleuse sur affût, 3 places" } },
+    { k: "buggy_mk3", mk: "Mk3", nom: "Buggy Mk3", type: "4x4 blindé", prop: "buggy_mk3",
+      stats: { hp: 240, armour: 4, speed: 10, cost: 95, build: 40, gun: { fwd: -.1, h: 2.33, barrel: .6 }, bbox: [4.1, 2.3, 2.2],
+               info: "4x4 blindé, portes vitrées, tourelleau avec bouclier, 3 places" } },
+  ],
+  apc: [
+    { k: "apc_mk1", mk: "Mk1", nom: "APC Mk1", type: "BTR 8x8", prop: "apc_mk1",
+      stats: { hp: 440, armour: 6, speed: 8.5, cost: 130, build: 50, bbox: [7.1, 2.4, 2.9],
+               turret: { prop: P("apc_mk1_tourelle"), x: .4, y: 1.8, traverse: 2.5 }, gun: { fwd: .4, h: 2.22, barrel: 2.6 },
+               info: "8x8 à coque en bateau, portes latérales, tourelle conique, emporte 6" } },
+    { k: "apc_mk2", mk: "Mk2", nom: "APC Mk2", type: "MRAP 6x6 anti-mines", prop: "apc_mk2",
+      stats: { hp: 560, armour: 9, speed: 7, cost: 160, build: 55, bbox: [7.4, 3.3, 3.0], weapon: "vMg", turret: null, pintle: true,
+               gun: { fwd: -.6, h: 3.15, barrel: .9 }, info: "MRAP 6x6, coque en V, vitres blindées, tourelleau mitrailleuse, emporte 6" } },
+    { k: "apc_mk3", mk: "Mk3", nom: "APC Mk3", type: "VBTT 8x8 canon de 25 mm", prop: "apc_mk3",
+      stats: { hp: 540, armour: 8, speed: 7.5, cost: 190, build: 60, bbox: [7.8, 2.9, 3.0],
+               turret: { prop: P("apc_mk3_tourelle"), x: .6, y: 1.91, traverse: 2.8 }, gun: { fwd: .6, h: 2.39, barrel: 3.6 },
+               info: "8x8 blindé, tourelle téléopérée 25 mm, grilles anti-roquettes, emporte 6" } },
+  ],
+  truck: [
+    { k: "camion_mk1", mk: "Mk1", nom: "Camion Mk1", type: "6x6 cabine ouverte", prop: "camion_mk1",
+      stats: { hp: 320, armour: 3, speed: 8.5, cost: 85, build: 38, bbox: [7.6, 2.9, 2.4], info: "6x6 cabine ouverte bâchée, emporte 7, sans arme" } },
+    { k: "camion_mk2", mk: "Mk2", nom: "Camion Mk2", type: "6x6 à long capot", prop: "camion_mk2",
+      stats: { hp: 360, armour: 4, speed: 8, cost: 100, build: 40, bbox: [7.7, 3.0, 2.5], info: "6x6 à long capot, plateau bâché, emporte 7, sans arme" } },
+    { k: "camion_mk3", mk: "Mk3", nom: "Camion Mk3", type: "6x6 cabine blindée", prop: "camion_mk3",
+      stats: { hp: 420, armour: 5, speed: 7.5, cost: 120, build: 45, bbox: [7.6, 3.1, 2.6], info: "6x6 cabine blindée, trappe de tir, emporte 7, sans arme" } },
+  ],
+};
+const BASE_DE = {};
+for (const [base, liste] of Object.entries(VARIANTES)) for (const v of liste) BASE_DE[P(v.k)] = base;
+
+export default function setup(api) {
+  const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [] };
+
+  // --- modèles 3D
+  for (const [id, r] of Object.entries(RECETTES)) {
+    try { api.registerRecipe(id, r); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+  }
+
+  // --- nouveaux véhicules : copies des véhicules du jeu avec leur modèle et leurs statistiques
+  const table = api.getTable("VEHICLES") || {};
+  const ajout = {};
+  for (const [base, liste] of Object.entries(VARIANTES)) {
+    const b = table[base];
+    if (!b) { etat.erreurs.push("véhicule de base introuvable : " + base); continue; }
+    for (const v of liste) {
+      const d = JSON.parse(JSON.stringify(b));
+      Object.assign(d, v.stats, { name: v.nom, prop: P(v.prop) });
+      if (v.stats.turret === null) d.turret = null;
+      delete d.compose;
+      ajout[P(v.k)] = d;
+    }
+  }
+  try { etat.vehicules = api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+  if (etat.erreurs.length) console.warn("[véhicules réalistes]", etat.erreurs);
+
+  // --- menu du Motor Pool : on cache les tuiles des versions et on ajoute la ligne « VERSION »
+  const style = document.createElement("style");
+  style.id = "vehicules-realistes-style";
+  style.textContent = `
+    .vb [data-vb-tile^="${NS}"]{display:none!important}
+    .vb [data-vb-tile].vr-base{outline:2px solid #e4b21e;outline-offset:-2px}
+    .vr-row{display:flex;gap:8px;margin:0 0 10px 0;flex-wrap:wrap}
+    .vr-row__t{width:100%;font:600 11px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:1.5px;color:#9a9a8a}
+    .vr-btn{flex:1 1 0;min-width:92px;text-align:left;cursor:pointer;background:#23282c;border:1px solid #3a3f44;color:#e6e2cf;
+            padding:6px 8px;font:13px 'Barlow Condensed','Arial Narrow',sans-serif;line-height:1.15}
+    .vr-btn b{display:block;font-size:17px;color:#e4b21e}
+    .vr-btn.is-std b{color:#e6e2cf}
+    .vr-btn i{display:block;font-style:normal;opacity:.7;font-size:11.5px}
+    .vr-btn:hover{border-color:#8a7a3a}
+    .vr-btn.is-on{background:#2a2a1c;border:2px solid #e4b21e;padding:5px 7px}`;
+  document.head.appendChild(style);
+
+  const g0 = () => window.__game;
+  const tuile = (vb, k) => vb.querySelector(`[data-vb-tile="${CSS.escape(k)}"]`);
+  const choisir = (vb, k) => {
+    const t = tuile(vb, k);
+    if (!t) return false;
+    t.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, pointerType: "mouse" }));
+    return true;
+  };
+  const prix = (k) => { const d = (api.getTable("VEHICLES") || {})[k]; return d ? d.cost : "?"; };
+
+  function ligne(vb) {
+    const sel = vb.querySelector("[data-vb-tile].is-sel")?.dataset.vbTile || null;
+    const base = sel ? (BASE_DE[sel] || (VARIANTES[sel] ? sel : null)) : null;
+    vb.querySelectorAll("[data-vb-tile].vr-base").forEach((t) => { if (t.dataset.vbTile !== base || !BASE_DE[sel]) t.classList.remove("vr-base"); });
+    const detail = vb.querySelector("[data-vb-detail]");
+    if (!detail) return;
+    let row = detail.querySelector(".vr-row");
+    if (!base) { row?.remove(); return; }
+    if (BASE_DE[sel]) tuile(vb, base)?.classList.add("vr-base");
+    const sig = base + "|" + sel;
+    if (row && row.dataset.sig === sig) return;
+    row?.remove();
+    row = document.createElement("div");
+    row.className = "vr-row"; row.dataset.sig = sig;
+    const opts = [{ k: base, mk: "Standard", type: "modèle du jeu", std: true }, ...VARIANTES[base].map((v) => ({ k: P(v.k), mk: v.mk, type: v.type }))];
+    row.innerHTML = `<div class="vr-row__t">VERSION</div>` + opts.map((o) =>
+      `<button type="button" class="vr-btn${o.std ? " is-std" : ""}${o.k === sel ? " is-on" : ""}" data-vr-k="${o.k}"><b>${o.mk}</b>${prix(o.k)} ravit.<i>${o.type}</i></button>`).join("");
+    detail.prepend(row);
+  }
+
+  // clic sur une version : on sélectionne sa tuile (cachée) comme si le joueur avait cliqué dessus
+  const clic = (e) => {
+    const b = e.target.closest?.("[data-vr-k]");
+    if (!b) return;
+    const vb = b.closest(".vb");
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (vb && choisir(vb, b.dataset.vrK)) setTimeout(() => ligne(vb), 0);
+  };
+  window.addEventListener("pointerdown", clic, true);
+
+  const boucle = setInterval(() => {
+    const vb = document.querySelector(".vb");
+    if (vb) try { ligne(vb); } catch (err) { console.warn("[véhicules réalistes] menu", err); }
+  }, 150);
+
+  return () => {
+    clearInterval(boucle);
+    window.removeEventListener("pointerdown", clic, true);
+    style.remove();
+    document.querySelectorAll(".vr-row").forEach((r) => r.remove());
+    delete window.__vehiculesRealistes;
+  };
+}
