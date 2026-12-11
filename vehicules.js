@@ -1,11 +1,11 @@
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
-import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.0";
-import { CHARS } from "./chars.js?v=1.3.0";
+import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.1";
+import { CHARS } from "./chars.js?v=1.3.1";
 const RECETTES = { ...RECETTES_BASE, ...CHARS };
 
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -46,15 +46,15 @@ const VARIANTES = {
   tank: [
     { k: "char_mk1", mk: "Mk1", nom: "Char Mk1", type: "Char léger de reconnaissance", prop: "char_mk1",
       stats: { hp: 520, armour: 8, speed: 7.5, cost: 150, build: 50,
-               turret: { prop: P("char_mk1_tourelle"), x: .2, y: 1.33, traverse: 1.6 }, gun: { fwd: .2, h: 1.73, barrel: 3.3 },
+               turret: { prop: P("char_mk1_tourelle"), x: .2, y: 1.33, traverse: 1.6 }, gun: { fwd: .2, h: 1.73, barrel: 3.3 }, gun2: { fwd: .2, along: .6, side: -.35, h: 2.25 },
                info: "char léger rapide, canon court, mitrailleuse de coupole" } },
     { k: "char_mk2", mk: "Mk2", nom: "Char Mk2", type: "Char de combat moderne", prop: "char_mk2",
       stats: { hp: 900, armour: 14, speed: 5.2, cost: 240, build: 80,
-               turret: { prop: P("char_mk2_tourelle"), x: -.3, y: 1.4, traverse: 1.3 }, gun: { fwd: -.3, h: 1.86, barrel: 5.8 },
+               turret: { prop: P("char_mk2_tourelle"), x: -.3, y: 1.4, traverse: 1.3 }, gun: { fwd: -.3, h: 1.86, barrel: 5.8 }, gun2: { fwd: -.3, along: 1.1, side: .62, h: 2.42 },
                info: "tourelle en flèche, jupes latérales, mitrailleuse téléopérée" } },
     { k: "char_mk3", mk: "Mk3", nom: "Char Mk3", type: "Char lourd d'assaut", prop: "char_mk3",
       stats: { hp: 1150, armour: 18, speed: 4.2, cost: 300, build: 95,
-               turret: { prop: P("char_mk3_tourelle"), x: -.2, y: 1.55, traverse: 1.0 }, gun: { fwd: -.2, h: 2.05, barrel: 6.55 },
+               turret: { prop: P("char_mk3_tourelle"), x: -.2, y: 1.55, traverse: 1.0 }, gun: { fwd: -.2, h: 2.05, barrel: 6.55 }, gun2: { fwd: -.2, along: .95, side: -.7, h: 2.8 },
                info: "char lourd, blindage réactif, grilles anti-roquettes, 2 mitrailleuses" } },
   ],
 };
@@ -187,12 +187,33 @@ export default function setup(api) {
 
 
   // --- véhicules déjà posés (sauvegardes) : ils gardent l'ancienne taille 2 x 2 x 2, on les remet à la bonne taille
+
+  // --- mitrailleuse : le jeu fait partir tous les tirs d'un véhicule de la bouche du canon.
+  // Pour les véhicules qui ont « gun2 », le tir de l'arme secondaire part de la mitrailleuse du modèle.
+  const descMuzzle = (o) => { for (let q = Object.getPrototypeOf(o); q; q = Object.getPrototypeOf(q)) { const d = Object.getOwnPropertyDescriptor(q, "muzzle"); if (d && d.get) return d.get; } return null; };
+  const mitrailleuse = (v) => {
+    if (v._vrMg || !v.def || !v.def.gun2) return;
+    const get = descMuzzle(v), fire = v.fire;
+    if (!get || typeof fire !== "function") return;
+    v._vrMg = true;
+    v.fire = function (t, w, sec) { this._vrSec = !!sec; try { return fire.call(this, t, w, sec); } finally { this._vrSec = false; } };
+    Object.defineProperty(v, "muzzle", { configurable: true, get() {
+      const m = get.call(this), g2 = this.def && this.def.gun2;
+      if (!this._vrSec || !g2 || !m) return m;
+      const n = this.yaw + (this.turretYaw || 0);
+      m.x = this.pos.x + Math.sin(this.yaw) * g2.fwd + Math.sin(n) * g2.along - Math.cos(n) * g2.side;
+      m.z = this.pos.z + Math.cos(this.yaw) * g2.fwd + Math.cos(n) * g2.along + Math.sin(n) * g2.side;
+      m.y = g2.h + (this.gy || 0);
+      return m;
+    } });
+  };
   const reparer = () => {
     const g = window.__game;
     const liste = g && (g.vehicleAll || g.vehicles);
     if (!liste) return;
     for (const v of liste) {
       if (!v || typeof v.kind !== "string" || !v.kind.startsWith(NS) || v.dead) continue;
+      try { mitrailleuse(v); } catch (err) { etat.erreurs.push("mitrailleuse : " + (err?.message || err)); }
       const bon = TAILLE[v.prop];
       if (!bon || (v.bbox && v.bbox[0] === bon[0] && v.bbox[2] === bon[2])) continue;
       const avant = Math.max(v.len || 2, v.width || 2);
