@@ -1,9 +1,9 @@
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
-import { RECETTES } from "./recettes.js?v=1.0.0";
+import { RECETTES } from "./recettes.js?v=1.2.0";
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -108,8 +108,37 @@ function modele(id, r, bbox) {
     },
   };
 }
-const BBOX_DE = {};
-for (const liste of Object.values(VARIANTES)) for (const v of liste) BBOX_DE[P(v.prop)] = v.stats.bbox;
+
+// Taille réelle d'un modèle (même calcul que le jeu) : le jeu met le modèle à l'échelle min(bbox / taille),
+// donc avec bbox = taille réelle le modèle garde exactement ses dimensions.
+function tourne(p, [x, y, z]) {
+  const rx = p.rx || 0, ry = p.ry || 0, rz = p.rz || 0;
+  let a = [x, y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
+  a = [a[0] * Math.cos(ry) + a[2] * Math.sin(ry), a[1], -a[0] * Math.sin(ry) + a[2] * Math.cos(ry)];
+  return [a[0] * Math.cos(rz) - a[1] * Math.sin(rz), a[0] * Math.sin(rz) + a[1] * Math.cos(rz), a[2]];
+}
+function taille(r) {
+  const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  const add = (q) => { for (let i = 0; i < 3; i++) { mn[i] = Math.min(mn[i], q[i]); mx[i] = Math.max(mx[i], q[i]); } };
+  for (const p of r.parts || []) {
+    const sx = p.sx || 1, sy = p.sy || 1, sz = p.sz || 1, c = !!p.center; let lo, hi;
+    switch (p.op) {
+      case "box": case "rbox": lo = [-p.w / 2, c ? -p.h / 2 : 0, -p.d / 2]; hi = [p.w / 2, c ? p.h / 2 : p.h, p.d / 2]; break;
+      case "cyl": case "cone": lo = [-p.r, c ? -p.h / 2 : 0, -p.r]; hi = [p.r, c ? p.h / 2 : p.h, p.r]; break;
+      case "sphere": lo = [-p.r, -p.r, -p.r]; hi = [p.r, p.r, p.r]; break;
+      case "torus": { const R = p.r + p.tube; lo = [-R, -R, -p.tube]; hi = [R, R, p.tube]; break; }
+      case "pipe": for (const q of p.pts) add(q); continue;
+      case "lathe": { const R = Math.max(...p.profile.map((q) => q[0])), H = Math.max(...p.profile.map((q) => q[1])); lo = [-R, 0, -R]; hi = [R, H, R]; break; }
+      default: continue;
+    }
+    for (const x of [lo[0] * sx, hi[0] * sx]) for (const y of [lo[1] * sy, hi[1] * sy]) for (const z of [lo[2] * sz, hi[2] * sz]) {
+      const q = tourne(p, [x, y, z]); add([q[0] + (p.x || 0), q[1] + (p.y || 0), q[2] + (p.z || 0)]);
+    }
+  }
+  return mx.map((v, i) => Math.round((v - mn[i]) * 1000) / 1000);
+}
+const TAILLE = {};
+for (const [id, r] of Object.entries(RECETTES)) TAILLE[id] = taille(r);
 const BASE_DE = {};
 for (const [base, liste] of Object.entries(VARIANTES)) for (const v of liste) BASE_DE[P(v.k)] = base;
 
@@ -118,7 +147,7 @@ export default function setup(api) {
 
   // --- modèles 3D
   for (const [id, r] of Object.entries(RECETTES)) {
-    try { api.registerRecipe(id, modele(id, r, BBOX_DE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+    try { api.registerRecipe(id, modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
 
   for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = roues(r).reduce((a, g) => a + g.pts.length, 0);
@@ -131,7 +160,7 @@ export default function setup(api) {
     if (!b) { etat.erreurs.push("véhicule de base introuvable : " + base); continue; }
     for (const v of liste) {
       const d = JSON.parse(JSON.stringify(b));
-      Object.assign(d, v.stats, { name: v.nom, prop: P(v.prop) });
+      Object.assign(d, v.stats, { name: v.nom, prop: P(v.prop), bbox: TAILLE[P(v.prop)] });
       if (v.stats.turret === null) d.turret = null;
       delete d.compose;
       ajout[P(v.k)] = d;
@@ -139,6 +168,25 @@ export default function setup(api) {
   }
   try { etat.vehicules = api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   if (etat.erreurs.length) console.warn("[véhicules réalistes]", etat.erreurs);
+
+
+  // --- véhicules déjà posés (sauvegardes) : ils gardent l'ancienne taille 2 x 2 x 2, on les remet à la bonne taille
+  const reparer = () => {
+    const g = window.__game;
+    const liste = g && (g.vehicleAll || g.vehicles);
+    if (!liste) return;
+    for (const v of liste) {
+      if (!v || typeof v.kind !== "string" || !v.kind.startsWith(NS) || v.dead) continue;
+      const bon = TAILLE[v.prop];
+      if (!bon || (v.bbox && v.bbox[0] === bon[0] && v.bbox[2] === bon[2])) continue;
+      const avant = Math.max(v.len || 2, v.width || 2);
+      v.bbox = bon.slice(); v.len = bon[0]; v.width = bon[2]; v.r = v.width / 2 + .35;
+      try { v.buildBody(); } catch (err) { etat.erreurs.push("reconstruction : " + (err?.message || err)); }
+      if (v.ring) v.ring.scale.setScalar(Math.max(v.len, v.width) / avant);
+      etat.repares = (etat.repares || 0) + 1;
+    }
+  };
+  const minuterie = setInterval(() => { try { reparer(); } catch (err) { console.warn("[véhicules réalistes]", err); } }, 1500);
 
   // --- menu du Motor Pool : on cache les tuiles des versions et on ajoute la ligne « VERSION »
   const style = document.createElement("style");
@@ -204,6 +252,7 @@ export default function setup(api) {
 
   return () => {
     clearInterval(boucle);
+    clearInterval(minuterie);
     window.removeEventListener("pointerdown", clic, true);
     style.remove();
     document.querySelectorAll(".vr-row").forEach((r) => r.remove());
