@@ -3,7 +3,7 @@
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
 import { RECETTES } from "./recettes.js?v=1.0.0";
 
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -42,16 +42,86 @@ const VARIANTES = {
       stats: { hp: 420, armour: 5, speed: 7.5, cost: 120, build: 45, bbox: [7.6, 3.1, 2.6], info: "6x6 cabine blindée, trappe de tir, emporte 7, sans arme" } },
   ],
 };
+
+// --- construction d'un modèle à partir d'une recette JSON, avec dimensions réelles (bbox) et roues qui tournent.
+// Le jeu anime les roues d'un modèle quand celui-ci déclare « wheel » (centres, largeur, rayon, textures du pneu et de la jante).
+const NFS = ["round", "rTop", "seg", "rings", "open", "center", "uvWhole", "rx", "ry", "rz", "sx", "sy", "sz", "tension", "radial"];
+const options = (p) => { const o = {}; for (const k of NFS) if (p[k] != null) o[k] = p[k]; return o; };
+const arr = (v, n = 3) => Math.round(v * 10 ** n) / 10 ** n;
+
+function roues(r) {
+  const parts = r.parts || [];
+  const groupes = new Map();
+  for (const p of parts) {
+    if (p.op !== "cyl" || p.tile !== "pneu" || Math.abs((p.rx || 0) - Math.PI / 2) > .05 || Math.abs(p.z || 0) < .3) continue;
+    const x = p.x || 0, y = p.y || 0, z = p.z || 0;
+    let w = p.h;
+    for (const q of parts) {
+      if ((q.x || 0) !== x || (q.y || 0) !== y || (q.z || 0) !== z) continue;
+      if (q.op === "cyl" && q.tile === "jante") w = Math.max(w, q.h);
+      if (q.op === "torus" && q.tile === "pneu") w = Math.max(w, q.tube * 2);
+    }
+    let R = p.r;
+    for (const q of parts) if (q.op === "torus" && q.tile === "pneu" && (q.x || 0) === x && (q.y || 0) === y && (q.z || 0) === z) R = Math.max(R, q.r + q.tube);
+    const cle = [arr(Math.abs(z)), arr(R), arr(w)].join("|");
+    let g = groupes.get(cle);
+    if (!g) groupes.set(cle, g = { tiles: ["pneu", "jante"].filter((t) => r.tiles && r.tiles[t]), pts: [], z: Math.abs(z), w, r: R });
+    if (!g.pts.some((c) => c[0] === x && c[1] === y)) g.pts.push([x, y]);
+  }
+  const sortie = [];
+  for (const g of groupes.values()) for (let i = 0; i < g.pts.length; i += 8) sortie.push({ ...g, pts: g.pts.slice(i, i + 8) });
+  return sortie;
+}
+
+function modele(id, r, bbox) {
+  const listeRoues = roues(r);
+  return {
+    id, name: id, bbox: bbox || undefined,
+    build(n) {
+      if (r.origin) n.origin = [r.origin[0], r.origin[1]];
+      const tuiles = new Map();
+      for (const [nom, t] of Object.entries(r.tiles || {})) {
+        tuiles.set(nom, n.tile(nom, (l) => { l.fill(t.color ?? 8421504); for (const [c, ...d] of t.fx || []) l[c](...d); },
+          t.mat || t.sway != null ? { mat: t.mat, sway: t.sway } : null));
+      }
+      const couleurs = new Map();
+      const tuileCouleur = (p) => {
+        const c = p.color ?? 8421504, cle = c.toString(16) + "|" + (p.mat || "");
+        let t = couleurs.get(cle);
+        if (!t) { t = n.tile("mod_" + cle.replace("|", "_"), (l) => { l.fill(c); l.mottle(.08); }, p.mat ? { mat: p.mat } : null); couleurs.set(cle, t); }
+        return t;
+      };
+      for (const p of r.parts) {
+        const t = p.tile != null ? tuiles.get(p.tile) : tuileCouleur(p), o = options(p), x = p.x || 0, y = p.y || 0, z = p.z || 0;
+        switch (p.op) {
+          case "box": n.box(t, p.w, p.h, p.d, x, y, z, o); break;
+          case "rbox": n.rbox(t, p.w, p.h, p.d, x, y, z, o); break;
+          case "cyl": n.cyl(t, p.r, p.h, x, y, z, o); break;
+          case "cone": n.cone(t, p.r, p.h, x, y, z, o); break;
+          case "sphere": n.sphere(t, p.r, x, y, z, o); break;
+          case "torus": n.torus(t, p.r, p.tube, x, y, z, o); break;
+          case "pipe": n.pipe(t, p.pts, p.radius, o); break;
+          case "lathe": n.lathe(t, p.profile, x, y, z, o); break;
+        }
+      }
+      if (listeRoues.length) { const w = n.wheel || (n.wheel = []); for (const g of listeRoues) w.push({ tiles: g.tiles, pts: g.pts, z: g.z, w: g.w, r: g.r }); }
+    },
+  };
+}
+const BBOX_DE = {};
+for (const liste of Object.values(VARIANTES)) for (const v of liste) BBOX_DE[P(v.prop)] = v.stats.bbox;
 const BASE_DE = {};
 for (const [base, liste] of Object.entries(VARIANTES)) for (const v of liste) BASE_DE[P(v.k)] = base;
 
 export default function setup(api) {
-  const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [] };
+  const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [], roues: {} };
 
   // --- modèles 3D
   for (const [id, r] of Object.entries(RECETTES)) {
-    try { api.registerRecipe(id, r); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+    try { api.registerRecipe(id, modele(id, r, BBOX_DE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
+
+  for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = roues(r).reduce((a, g) => a + g.pts.length, 0);
 
   // --- nouveaux véhicules : copies des véhicules du jeu avec leur modèle et leurs statistiques
   const table = api.getTable("VEHICLES") || {};
