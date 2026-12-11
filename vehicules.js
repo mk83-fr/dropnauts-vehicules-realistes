@@ -1,11 +1,11 @@
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
-import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.1";
-import { CHARS } from "./chars.js?v=1.3.1";
+import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.2";
+import { CHARS } from "./chars.js?v=1.3.2";
 const RECETTES = { ...RECETTES_BASE, ...CHARS };
 
-const VERSION = "1.3.1";
+const VERSION = "1.3.2";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -252,6 +252,7 @@ export default function setup(api) {
   };
   const prix = (k) => { const d = (api.getTable("VEHICLES") || {})[k]; return d ? d.cost : "?"; };
 
+  const cacheLignes = new Map();
   function ligne(vb) {
     const sel = vb.querySelector("[data-vb-tile].is-sel")?.dataset.vbTile || null;
     const base = sel ? (BASE_DE[sel] || (VARIANTES[sel] ? sel : null)) : null;
@@ -262,14 +263,18 @@ export default function setup(api) {
     if (!base) { row?.remove(); return; }
     if (BASE_DE[sel]) tuile(vb, base)?.classList.add("vr-base");
     const sig = base + "|" + sel;
-    if (row && row.dataset.sig === sig) return;
+    if (row && row.dataset.sig === sig && detail.firstElementChild === row) return;
     row?.remove();
-    row = document.createElement("div");
-    row.className = "vr-row"; row.dataset.sig = sig;
-    const opts = [{ k: base, mk: "Standard", type: "modèle du jeu", std: true }, ...VARIANTES[base].map((v) => ({ k: P(v.k), mk: v.mk, type: v.type }))];
-    row.innerHTML = `<div class="vr-row__t">VERSION</div>` + opts.map((o) =>
-      `<button type="button" class="vr-btn${o.std ? " is-std" : ""}${o.k === sel ? " is-on" : ""}" data-vr-k="${o.k}"><b>${o.mk}</b>${prix(o.k)} ravit.<i>${o.type}</i></button>`).join("");
-    detail.prepend(row);
+    // on réutilise la ligne déjà construite (le jeu redessine souvent ce panneau)
+    if (!cacheLignes.has(sig)) {
+      const r = document.createElement("div");
+      r.className = "vr-row"; r.dataset.sig = sig;
+      const opts = [{ k: base, mk: "Standard", type: "modèle du jeu", std: true }, ...VARIANTES[base].map((v) => ({ k: P(v.k), mk: v.mk, type: v.type }))];
+      r.innerHTML = `<div class="vr-row__t">VERSION</div>` + opts.map((o) =>
+        `<button type="button" class="vr-btn${o.std ? " is-std" : ""}${o.k === sel ? " is-on" : ""}" data-vr-k="${o.k}"><b>${o.mk}</b>${prix(o.k)} ravit.<i>${o.type}</i></button>`).join("");
+      cacheLignes.set(sig, r);
+    }
+    detail.prepend(cacheLignes.get(sig));
   }
 
   // clic sur une version : on sélectionne sa tuile (cachée) comme si le joueur avait cliqué dessus
@@ -282,13 +287,24 @@ export default function setup(api) {
   };
   window.addEventListener("pointerdown", clic, true);
 
-  const boucle = setInterval(() => {
+  // dès que le jeu redessine le menu, on remet la ligne tout de suite (avant l'affichage) : plus de sautillement
+  let vbObs = null, vbVu = null;
+  const surveiller = () => {
     const vb = document.querySelector(".vb");
+    if (vb !== vbVu) {
+      vbObs?.disconnect(); vbObs = null; vbVu = vb;
+      if (vb) {
+        vbObs = new MutationObserver(() => { try { ligne(vb); } catch (err) { console.warn("[véhicules réalistes] menu", err); } });
+        vbObs.observe(vb, { childList: true, subtree: true });
+      }
+    }
     if (vb) try { ligne(vb); } catch (err) { console.warn("[véhicules réalistes] menu", err); }
-  }, 150);
+  };
+  const boucle = setInterval(surveiller, 250);
 
   return () => {
     clearInterval(boucle);
+    vbObs?.disconnect();
     clearInterval(minuterie);
     window.removeEventListener("pointerdown", clic, true);
     style.remove();
