@@ -4,7 +4,7 @@ Ajoute trois versions — **Mk1, Mk2, Mk3** — au **buggy**, à l'**APC** et au
 
 | | Mk1 | Mk2 | Mk3 |
 |---|---|---|---|
-| **Buggy** | Tout-terrain léger (60) | Véhicule d'attaque à arceaux (75) | 4x4 blindé avec tourelleau (95) |
+| **Buggy** | Tout-terrain léger (60) | Véhicule d'attaque à arceaux (75) | Humvee avec mitrailleuse M2 (95) |
 | **APC** | BTR 8x8 (130) | MRAP 6x6 anti-mines (160) | VBTT 8x8, canon de 25 mm (190) |
 | **Camion cargo** | 6x6 cabine ouverte (85) | 6x6 à long capot (100) | 6x6 cabine blindée (120) |
 
@@ -20,5 +20,10 @@ Ajoute `https://mk83-fr.github.io/dropnauts-vehicules-realistes/mod.json` dans l
 
 ## Remarques
 
-- Les roues des nouveaux modèles ne tournent pas quand le véhicule roule.
+- Le Buggy Mk3 est un **Humvee** (vrai modèle 3D allégé) : ses roues tournent quand il roule et sa mitrailleuse M2 suit la visée. Il garde sa couleur sable quelle que soit la livrée choisie, et son épave reste celle du buggy du jeu.
+- Les roues des autres modèles ne tournent pas quand le véhicule roule.
+
+## Crédits
+
+This work is based on "Humvee" (https://sketchfab.com/3d-models/humvee-ec74fee2b99546b0a7065d134e84af91) by 8sianDude (https://sketchfab.com/haoliu95) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Modèle simplifié (2,9 millions → 10 000 triangles), roues refaites, couleurs reprises des textures d'origine.
 - Si le mod est désactivé, les véhicules Mk déjà construits ne sont pas chargés avec la partie.

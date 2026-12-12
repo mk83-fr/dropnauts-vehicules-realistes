@@ -1,11 +1,28 @@
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
-import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.3.2";
-import { CHARS } from "./chars.js?v=1.3.2";
+import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
+import { CHARS } from "./chars.js?v=1.4.0";
 const RECETTES = { ...RECETTES_BASE, ...CHARS };
 
-const VERSION = "1.3.2";
+// --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
+// La recette ci-dessous n'est qu'une silhouette aux mêmes dimensions : le jeu s'en sert pour la taille,
+// puis le mod remplace son maillage par celui du Humvee dès qu'il est posé dans la scène.
+const HUMVEE_ID = "mickael.vehicules:buggy_mk3";
+const HV_TAILLE = [4.959, 2.595, 2.656];
+{
+  const [L, H, W] = HV_TAILLE, sable = 12101758;
+  RECETTES[HUMVEE_ID] = { id: HUMVEE_ID, wheel: [], tiles: {}, parts: [
+    { op: "box", color: sable, w: L, h: 0.75, d: W - 0.4, x: 0, y: 0.55, z: 0 },
+    { op: "box", color: sable, w: 2.4, h: 0.6, d: W - 0.5, x: -0.4, y: 1.3, z: 0 },
+    ...[[1.98, 1], [1.98, -1], [-1.51, 1], [-1.51, -1]].map(([x, c]) => ({ op: "box", color: 2236962, w: 0.96, h: 0.96, d: 0.36, x, y: 0, z: c * 0.95 })),
+    { op: "box", color: 3355443, w: 0.1, h: 0.4, d: 0.1, x: 0.78, y: 1.9, z: 0 },
+    { op: "box", color: sable, w: 0.01, h: 0.01, d: 0.01, x: L / 2 - 0.005, y: H - 0.01, z: W / 2 - 0.005 },
+    { op: "box", color: sable, w: 0.01, h: 0.01, d: 0.01, x: -L / 2 + 0.005, y: 0, z: -W / 2 + 0.005 },
+  ] };
+}
+
+const VERSION = "1.4.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -18,9 +35,9 @@ const VARIANTES = {
     { k: "buggy_mk2", mk: "Mk2", nom: "Buggy Mk2", type: "Véhicule d'attaque", prop: "buggy_mk2",
       stats: { hp: 200, armour: 3, speed: 11, cost: 75, build: 35, gun: { fwd: -.15, h: 2.2, barrel: .7 }, bbox: [4.0, 2.2, 2.0],
                info: "véhicule léger d'attaque, cage d'arceaux, mitrailleuse sur affût, 3 places" } },
-    { k: "buggy_mk3", mk: "Mk3", nom: "Buggy Mk3", type: "4x4 blindé", prop: "buggy_mk3",
-      stats: { hp: 240, armour: 4, speed: 10, cost: 95, build: 40, gun: { fwd: -.1, h: 2.33, barrel: .6 }, bbox: [4.1, 2.3, 2.2],
-               info: "4x4 blindé, portes vitrées, tourelleau avec bouclier, 3 places" } },
+    { k: "buggy_mk3", mk: "Mk3", nom: "Humvee", type: "Humvee blindé", prop: "buggy_mk3",
+      stats: { hp: 240, armour: 4, speed: 10, cost: 95, build: 40, gun: { fwd: 0.78, h: 2.48, barrel: 1.36 }, bbox: [4.959, 2.595, 2.656],
+               info: "Humvee blindé, mitrailleuse lourde M2 sur affût tournant, 3 places" } },
   ],
   apc: [
     { k: "apc_mk1", mk: "Mk1", nom: "APC Mk1", type: "BTR 8x8", prop: "apc_mk1",
@@ -158,6 +175,116 @@ for (const [id, r] of Object.entries(RECETTES)) TAILLE[id] = taille(r);
 const BASE_DE = {};
 for (const [base, liste] of Object.entries(VARIANTES)) for (const v of liste) BASE_DE[P(v.k)] = base;
 
+// --- Humvee : chargement du modèle et remplacement du maillage du Buggy Mk3
+function installerHumvee(etat) {
+  const HV = { pret: false, attente: new Set(), donnees: null };
+  const NOM = "prop:" + HUMVEE_ID;
+  const estHumvee = (o) => o && o.isMesh && typeof o.name === "string" && o.name.startsWith(NOM) &&
+    (o.name.length === NOM.length || o.name[NOM.length] === ":");
+  const b64 = (s, T) => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+
+  // fabrique les géométries avec les classes du jeu (prises sur le premier maillage rencontré)
+  function geometries(m) {
+    if (HV.geo) return true;
+    const D = HV.donnees;
+    if (!D) return false;
+    const G = m.geometry.constructor, A = m.geometry.attributes.position.constructor;
+    const faire = (p) => {
+      const q = b64(p.pos, Int16Array), c = b64(p.col, Uint8Array), pos = new Float32Array(p.n * 3), col = new Float32Array(p.n * 3);
+      for (let i = 0; i < p.n * 3; i++) { const k = i % 3; pos[i] = p.lo[k] + (q[i] + 32768) / 65535 * (p.hi[k] - p.lo[k]); col[i] = (c[i] / 255) ** 2.2; }
+      const g = new G();
+      g.setAttribute("position", new A(pos, 3));
+      g.setAttribute("color", new A(col, 3));
+      g.setIndex(Array.from(b64(p.idx, p.i32 ? Uint32Array : Uint16Array)));
+      g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+      g.userData.humvee = true;
+      return g;
+    };
+    HV.geo = faire(D.corps); HV.arme = faire(D.arme); HV.roue = faire(D.roue);
+    HV.mat = new m.material.constructor({ vertexColors: true, flatShading: true });
+    return true;
+  }
+
+  function habiller(m) {
+    if (m.userData.hv) return;
+    if (!HV.pret || !geometries(m)) { HV.attente.add(m); return; }
+    const D = HV.donnees, M = m.constructor;
+    m.userData.hv = true;
+    m.geometry = HV.geo; m.material = HV.mat;
+    const roues = D.roues.map(([x, y, z]) => {
+      const r = new M(HV.roue, HV.mat); r.position.set(x, y, z); r.castShadow = true; m.add(r); return r;
+    });
+    const arme = new M(HV.arme, HV.mat);
+    arme.position.set(D.pivot[0], 0, D.pivot[2]); arme.castShadow = true; m.add(arme);
+    m.userData.hvRoues = roues; m.userData.hvArme = arme;
+    etat.humvees = (etat.humvees || 0) + 1;
+  }
+
+  // on intercepte l'ajout des objets 3D : tout maillage « prop:…buggy_mk3 » prend le modèle du Humvee
+  let Obj = null, add0 = null;
+  const ajouter = function (...a) {
+    const r = add0.apply(this, a);
+    for (let i = 0; i < a.length; i++) if (estHumvee(a[i])) { try { habiller(a[i]); } catch (err) { etat.erreurs.push("humvee : " + (err?.message || err)); } }
+    return r;
+  };
+  (async () => {
+    const url = performance.getEntriesByType("resource").map((e) => e.name).find((u) => /\/assets\/three-[^/]*\.js$/.test(u));
+    if (!url) throw new Error("module three introuvable");
+    const T = await import(url);
+    for (const k in T) {
+      const c = T[k], p = c && c.prototype;
+      if (p && Object.prototype.hasOwnProperty.call(p, "add") && Object.prototype.hasOwnProperty.call(p, "removeFromParent")) { Obj = c; break; }
+    }
+    if (!Obj) throw new Error("Object3D introuvable");
+    add0 = Obj.prototype.add;
+    Obj.prototype.add = ajouter;
+    const rep = await fetch(new URL("./modeles/humvee.json?v=" + VERSION, import.meta.url));
+    HV.donnees = await rep.json();
+    HV.pret = true;
+    // maillages posés avant la fin du chargement
+    for (const m of HV.attente) { HV.attente.delete(m); if (m.parent) habiller(m); }
+    const g = window.__game;
+    for (const v of (g && (g.vehicleAll || g.vehicles)) || []) v?.body?.traverse?.((o) => { if (estHumvee(o)) habiller(o); });
+  })().catch((err) => { etat.erreurs.push("humvee : " + (err?.message || err)); console.warn("[véhicules réalistes] Humvee", err); });
+
+  // roues qui tournent et mitrailleuse qui suit la visée
+  const suivi = new WeakMap();
+  let raf = 0;
+  const anim = () => {
+    raf = requestAnimationFrame(anim);
+    const g = window.__game, liste = g && (g.vehicleAll || g.vehicles);
+    if (!liste || !HV.pret) return;
+    for (const v of liste) {
+      if (!v || v.kind !== HUMVEE_ID || v.dead || !v.body) continue;
+      let m = v._hvM;
+      if (!m || m.parent?.parent !== v.body) {
+        m = null;
+        v.body.traverse((o) => { if (!m && o.userData?.hv) m = o; });
+        v._hvM = m;
+        if (!m) continue;
+      }
+      const s = suivi.get(v) || { x: v.pos.x, z: v.pos.z };
+      const dx = v.pos.x - s.x, dz = v.pos.z - s.z;
+      s.x = v.pos.x; s.z = v.pos.z; suivi.set(v, s);
+      let d = Math.hypot(dx, dz);
+      if (d > 3) d = 0;
+      if (d > 0) {
+        if (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw) < 0) d = -d;
+        const a = d / HV.donnees.rayon;
+        for (const r of m.userData.hvRoues) r.rotation.z -= a;
+      }
+      const ar = m.userData.hvArme;
+      if (ar) ar.rotation.y = v.turretYaw || 0;
+    }
+  };
+  raf = requestAnimationFrame(anim);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    if (Obj && Obj.prototype.add === ajouter) Obj.prototype.add = add0;
+  };
+}
+
 export default function setup(api) {
   const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [], roues: {} };
 
@@ -165,6 +292,9 @@ export default function setup(api) {
   for (const [id, r] of Object.entries(RECETTES)) {
     try { api.registerRecipe(id, modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
+
+  let finHumvee = null;
+  try { finHumvee = installerHumvee(etat); } catch (err) { etat.erreurs.push("humvee : " + (err?.message || err)); }
 
   for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = (r.wheel || roues(r)).reduce((a, g) => a + (g.pts ? g.pts.length : 1), 0);
 
@@ -303,6 +433,7 @@ export default function setup(api) {
   const boucle = setInterval(surveiller, 250);
 
   return () => {
+    finHumvee?.();
     clearInterval(boucle);
     vbObs?.disconnect();
     clearInterval(minuterie);
