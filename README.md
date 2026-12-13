@@ -10,6 +10,22 @@ Ajoute trois versions — **Mk1, Mk2, Mk3** — au **buggy**, à l'**APC** et au
 
 Prix en ravitaillement. Plus le Mk est élevé, plus le véhicule est solide (points de vie, blindage). Le nombre de places est le même que le véhicule standard.
 
+
+## Nouveautés 1.5.0
+
+Trois versions (Mk1, Mk2, Mk3) en plus pour 10 véhicules, à choisir dans la ligne « VERSION » du Motor Pool :
+
+- **Moto** : moto tout-terrain, side-car armé, quad de patrouille.
+- **Obusier automoteur** : canon sur camion 6x6, obusier chenillé, obusier lourd 8x8 à tourelle automatisée.
+- **Défense antiaérienne** : semi-chenillé bitube, char antiaérien à radar, système canon-missiles 8x8 (les radars tournent).
+- **Bulldozer** : bulldozer de chantier, bulldozer militaire, engin blindé du génie.
+- **Ambulance** : 4x4, blindée 6x6, chenillée blindée.
+- **Traîneau à sustentation** : éclaireur, d'assaut, blindé.
+- **Chenillette des neiges** : légère, de transport, blindée (deux modules articulés).
+- **Marcheur** : éclaireur, d'assaut, lourd (nouveau torse et nouvelles jambes).
+- **Marcheur Bastion** : bitube, de siège, lourd (nouvelle tourelle ; la coque et les jambes restent celles du jeu).
+- **Véhicule Arch** : éclaireur, d'appui, lourd : assemblages fixes des pièces de l'éditeur Arch, construits au Motor Pool.
+
 ## Utilisation
 
 Dans le **Motor Pool**, ouvre « Construire un véhicule » et clique sur le Buggy, l'APC ou le Cargo Truck : une ligne **VERSION** (Standard, Mk1, Mk2, Mk3) apparaît au-dessus de la fiche. Choisis la version, regarde le modèle 3D et les statistiques, puis construis.

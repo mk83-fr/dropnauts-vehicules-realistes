@@ -1,9 +1,11 @@
 // Véhicules réalistes — Dropnauts
-// Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC et au camion cargo, avec leurs propres modèles 3D,
+// Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC, au camion, au char, à la moto, à l'obusier, à l'AA, au bulldozer,
+// à l'ambulance, au traîneau, à la chenillette des neiges, au marcheur, au Bastion et au véhicule Arch, avec leurs propres modèles 3D,
 // et une ligne « VERSION » dans le menu de construction du Motor Pool pour choisir la version.
 import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
 import { CHARS } from "./chars.js?v=1.4.0";
-const RECETTES = { ...RECETTES_BASE, ...CHARS };
+import { NOUVEAUX, RADARS } from "./nouveaux.js?v=1.5.0";
+const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX };
 
 // --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
 // La recette ci-dessous n'est qu'une silhouette aux mêmes dimensions : le jeu s'en sert pour la taille,
@@ -22,7 +24,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -75,6 +77,109 @@ const VARIANTES = {
                info: "char lourd, blindage réactif, grilles anti-roquettes, 2 mitrailleuses" } },
   ],
 };
+
+
+// --- nouvelles versions (1.5.0)
+const T = (id, x, y, traverse) => ({ prop: P(id), x, y, traverse });
+Object.assign(VARIANTES, {
+  bike: [
+    { k: "moto_mk1", mk: "Mk1", nom: "Moto tout-terrain", type: "Moto d'éclaireur légère", prop: "moto_mk1",
+      stats: { hp: 80, armour: 0, speed: 14, cost: 25, build: 15, info: "moto tout-terrain, 2 places, non armée" } },
+    { k: "moto_mk2", mk: "Mk2", nom: "Side-car armé", type: "Side-car, mitrailleuse", prop: "moto_mk2",
+      stats: { hp: 110, armour: 1, speed: 11.5, cost: 45, build: 22, weapon: "vMg", pintle: true, seats: ["driver", "gunner"], gun: { fwd: .45, h: 1.25, barrel: .8 },
+               info: "moto à side-car, mitrailleuse sur le panier, 2 places" } },
+    { k: "moto_mk3", mk: "Mk3", nom: "Quad de patrouille", type: "Quad blindé, mitrailleuse", prop: "moto_mk3",
+      stats: { hp: 150, armour: 2, speed: 12, cost: 60, build: 25, weapon: "vMg", pintle: true, seats: ["driver", "gunner"], gun: { fwd: .25, h: 1.35, barrel: .75 },
+               info: "quad blindé, mitrailleuse sur pivot, 2 places" } },
+  ],
+  spg: [
+    { k: "obusier_mk1", mk: "Mk1", nom: "Obusier sur camion", type: "Canon de 155 mm sur 6x6", prop: "obusier_mk1",
+      stats: { hp: 320, armour: 3, speed: 8, turn: 1.2, pivot: false, cost: 150, build: 55, gunPart: null, turret: T("obusier_mk1_tourelle", -1.3, 1.25, .9),
+               gun: { fwd: -1.3, h: 2.5, barrel: 6.7 }, info: "canon de 155 mm sur camion 6x6, rapide sur route, se déploie à l'arrêt" } },
+    { k: "obusier_mk2", mk: "Mk2", nom: "Obusier chenillé", type: "Automoteur à tourelle fermée", prop: "obusier_mk2",
+      stats: { hp: 420, armour: 5, speed: 5, cost: 175, build: 65, gunPart: null, turret: T("obusier_mk2_tourelle", -.7, 1.4, .7),
+               gun: { fwd: -.7, h: 2.15, barrel: 7.6 }, info: "obusier chenillé à tourelle fermée, équipage protégé" } },
+    { k: "obusier_mk3", mk: "Mk3", nom: "Obusier lourd sur roues", type: "8x8 blindé, tourelle automatisée", prop: "obusier_mk3",
+      stats: { hp: 460, armour: 6, speed: 6.5, turn: 1.1, pivot: false, cost: 210, build: 75, gunPart: null, turret: T("obusier_mk3_tourelle", -1.3, 1.85, .6),
+               gun: { fwd: -1.3, h: 2.63, barrel: 9.1 }, info: "obusier lourd sur 8x8 blindé, tourelle automatisée, tube long" } },
+  ],
+  aaHalftrack: [
+    { k: "aa_mk1", mk: "Mk1", nom: "Semi-chenillé AA", type: "Bitube de 20 mm", prop: "aa_mk1",
+      stats: { hp: 280, armour: 3, speed: 8, cost: 110, build: 42, gunPart: null, turret: T("aa_mk1_tourelle", -1.3, 1.65, 3.5), gun: { fwd: -1.3, h: 2.33, barrel: 3.4 },
+               info: "semi-chenillé, bitube de 20 mm à visée optique" } },
+    { k: "aa_mk2", mk: "Mk2", nom: "Char antiaérien", type: "Bitube de 35 mm avec radar", prop: "aa_mk2",
+      stats: { hp: 420, armour: 7, speed: 5.5, turn: 1.1, pivot: true, cost: 160, build: 60, gunPart: null, turret: T("aa_mk2_tourelle", -.3, 1.42, 3.2), gun: { fwd: -.3, h: 2.1, barrel: 4.0 },
+               info: "char antiaérien chenillé, bitube de 35 mm, radar de veille tournant" } },
+    { k: "aa_mk3", mk: "Mk3", nom: "Système canon-missiles", type: "8x8, canons et missiles, radar", prop: "aa_mk3",
+      stats: { hp: 460, armour: 6, speed: 7, cost: 190, build: 70, gunPart: null, turret: T("aa_mk3_tourelle", -1.1, 1.95, 3.0), gun: { fwd: -1.1, h: 2.63, barrel: 3.7 },
+               info: "système canon-missiles sur 8x8, radar tournant" } },
+  ],
+  dozer: [
+    { k: "bulldozer_mk1", mk: "Mk1", nom: "Bulldozer de chantier", type: "Cabine ouverte, ripper", prop: "bulldozer_mk1",
+      stats: { hp: 420, armour: 5, speed: 5.5, cost: 75, build: 35, gun: { fwd: -1.0, h: 2.3, barrel: .7 }, info: "bulldozer de chantier, cabine ouverte, ripper arrière" } },
+    { k: "bulldozer_mk2", mk: "Mk2", nom: "Bulldozer militaire", type: "Cabine fermée, mitrailleuse", prop: "bulldozer_mk2",
+      stats: { hp: 540, armour: 9, speed: 5, cost: 95, build: 42, gun: { fwd: -1.3, h: 2.95, barrel: .7 }, info: "bulldozer militaire, cabine fermée, mitrailleuse sur pivot" } },
+    { k: "bulldozer_mk3", mk: "Mk3", nom: "Engin blindé du génie", type: "Lame, bras de pelle, blindage", prop: "bulldozer_mk3",
+      stats: { hp: 700, armour: 13, speed: 4.5, cost: 130, build: 55, gun: { fwd: -1.2, h: 3.0, barrel: .7 }, info: "engin blindé du génie, lame et bras de pelle, mitrailleuse" } },
+  ],
+  ambulance: [
+    { k: "ambulance_mk1", mk: "Mk1", nom: "Ambulance 4x4", type: "Cellule sanitaire, gyrophares", prop: "ambulance_mk1",
+      stats: { hp: 200, armour: 2, speed: 10.5, cost: 45, build: 24, litters: 3, info: "ambulance 4x4 légère et rapide, 3 civières" } },
+    { k: "ambulance_mk2", mk: "Mk2", nom: "Ambulance blindée 6x6", type: "Cabine blindée, cellule climatisée", prop: "ambulance_mk2",
+      stats: { hp: 320, armour: 6, speed: 8.5, cost: 75, build: 34, litters: 4, info: "ambulance blindée 6x6, 4 civières" } },
+    { k: "ambulance_mk3", mk: "Mk3", nom: "Ambulance chenillée", type: "Blindée, surélévation sanitaire", prop: "ambulance_mk3",
+      stats: { hp: 420, armour: 9, speed: 6.5, pivot: true, cost: 95, build: 42, litters: 5, info: "ambulance chenillée blindée, 5 civières" } },
+  ],
+  hoverSled: [
+    { k: "traineau_mk1", mk: "Mk1", nom: "Aéroglisseur d'éclaireur", type: "Une hélice, mitrailleuse", prop: "traineau_mk1",
+      stats: { hp: 100, armour: 1, speed: 14, cost: 50, build: 22, gun: { fwd: .4, h: 1.58, barrel: .7 }, info: "aéroglisseur léger à une hélice, MG sur pivot" } },
+    { k: "traineau_mk2", mk: "Mk2", nom: "Aéroglisseur d'assaut", type: "Deux hélices, cabine", prop: "traineau_mk2",
+      stats: { hp: 160, armour: 2, speed: 12.5, cost: 70, build: 28, gun: { fwd: -.6, h: 2.33, barrel: .8 }, info: "aéroglisseur d'assaut, deux hélices, cabine fermée" } },
+    { k: "traineau_mk3", mk: "Mk3", nom: "Aéroglisseur blindé", type: "Coque blindée, tourelleau", prop: "traineau_mk3",
+      stats: { hp: 240, armour: 4, speed: 11, cost: 95, build: 36, gun: { fwd: -.2, h: 2.73, barrel: .9 }, info: "aéroglisseur blindé, tourelleau mitrailleuse" } },
+  ],
+  snowCrawler: [
+    { k: "neige_mk1", mk: "Mk1", nom: "Chenillette légère", type: "Cabine arrondie, plateau bâché", prop: null, sections: ["neige_mk1", "neige_mk1_arriere"],
+      stats: { hp: 300, armour: 3, speed: 7.5, cost: 70, build: 34, gun: { fwd: 2.2, h: 2.31, barrel: .6 }, info: "petite chenillette articulée, remorque plateau à arceaux" } },
+    { k: "neige_mk2", mk: "Mk2", nom: "Chenillette de transport", type: "Deux cabines vitrées", prop: null, sections: ["neige_mk2", "neige_mk2_arriere"],
+      stats: { hp: 380, armour: 4, speed: 6.5, cost: 85, build: 40, gun: { fwd: 3.2, h: 2.66, barrel: .7 }, info: "chenillette articulée de transport, deux cabines chauffées" } },
+    { k: "neige_mk3", mk: "Mk3", nom: "Chenillette blindée", type: "Coque en V, tourelleau", prop: null, sections: ["neige_mk3", "neige_mk3_arriere"],
+      stats: { hp: 520, armour: 8, speed: 5.8, cost: 120, build: 50, gun: { fwd: 1.6, h: 2.79, barrel: .95 }, info: "chenillette articulée blindée, coque en V, tourelleau" } },
+  ],
+  walker: [
+    { k: "marcheur_mk1", mk: "Mk1", nom: "Marcheur éclaireur", type: "Léger, canon rotatif + roquettes", prop: null,
+      stats: { hp: 420, armour: 6, speed: 5, cost: 140, build: 50, turret: T("marcheur_mk1_torse", 0, 3.0, 2.6), legs: { prop: P("marcheur_mk1_jambe"), hip: 3.2, spread: 1.25 },
+               gun: { fwd: 0, h: 3.81, barrel: 2.2 }, bbox: [3.84, 6.0, 3.58], info: "marcheur léger et rapide, canon rotatif et roquettes" } },
+    { k: "marcheur_mk2", mk: "Mk2", nom: "Marcheur d'assaut", type: "Jupes latérales, tibias blindés", prop: null,
+      stats: { hp: 560, armour: 9, speed: 4, cost: 180, build: 62, turret: T("marcheur_mk2_torse", 0, 3.3, 2.2), legs: { prop: P("marcheur_mk2_jambe"), hip: 3.5, spread: 1.45 },
+               gun: { fwd: 0, h: 4.18, barrel: 2.4 }, bbox: [4.12, 6.45, 4.12], info: "marcheur d'assaut blindé, canon rotatif et roquettes" } },
+    { k: "marcheur_mk3", mk: "Mk3", nom: "Marcheur lourd", type: "Canon + roquettes, tourelleau", prop: null,
+      stats: { hp: 760, armour: 12, speed: 3.3, cost: 230, build: 80, weapon: "vCannon", weapon2: "vRockets", turret: T("marcheur_mk3_torse", 0, 3.6, 1.6),
+               legs: { prop: P("marcheur_mk3_jambe"), hip: 3.8, spread: 1.65 }, gun: { fwd: 0, h: 4.55, barrel: 3.6 }, bbox: [5.56, 6.9, 4.52], info: "marcheur lourd, canon et roquettes, gros blindage" } },
+  ],
+  bastionWalker: [
+    { k: "bastion_mk1", mk: "Mk1", nom: "Bastion bitube", type: "Deux canons courts", prop: null,
+      stats: { hp: 1400, armour: 15, speed: 4.4, cost: 300, build: 95, turret: T("bastion_mk1_tourelle", .4, 7.62, 1.4), gun: { fwd: .4, h: 8.5, barrel: 8.0 }, info: "Bastion à tourelle bitube" } },
+    { k: "bastion_mk2", mk: "Mk2", nom: "Bastion de siège", type: "Canon long", prop: null,
+      stats: { hp: 1550, armour: 16, speed: 4.2, cost: 330, build: 100, turret: T("bastion_mk2_tourelle", .4, 7.62, 1.3), gun: { fwd: .4, h: 8.5, barrel: 9.9 }, info: "Bastion à canon de siège long" } },
+    { k: "bastion_mk3", mk: "Mk3", nom: "Bastion lourd", type: "Canon long + missiles", prop: null,
+      stats: { hp: 1750, armour: 18, speed: 3.8, cost: 380, build: 115, weapon2: "vRockets", turret: T("bastion_mk3_tourelle", .4, 7.62, 1.1), gun: { fwd: .4, h: 8.5, barrel: 10.8 },
+               info: "Bastion lourd, canon long et deux nacelles de missiles" } },
+  ],
+});
+// --- véhicule Arch : trois assemblages fixes des pièces de l'éditeur Arch du jeu (le jeu construit le modèle à partir des « slots »)
+const ARCH = [
+  { k: "arch_mk1", mk: "Mk1", nom: "Arch éclaireur", type: "Coque légère, roues, mitrailleuse", slots: { primary: "vMg", turret: "light", secondary: "none", hull: "light", mobility: "wheels" },
+    stats: { hp: 250, armour: 3, speed: 10, turn: 1.8, pivot: false, seats: ["driver", "gunner", "passenger", "passenger"], weapon: "vMg", weapon2: null, k: .767, deck: .728, top: 1.728,
+             turret: { prop: "archTurretLight", x: -.1, y: 1.728, traverse: 2.6 }, gun: { fwd: -.1, h: 2.278, barrel: 1.875 }, tank: 120, burn: .014, cost: 105, build: 40, wreck: "debrisBuggyWreck", bbox: [4.6, 2.51, 2.4] } },
+  { k: "arch_mk2", mk: "Mk2", nom: "Arch d'appui", type: "Coque moyenne, sustentation, roquettes", slots: { primary: "vRockets", turret: "light", secondary: "vMg", hull: "medium", mobility: "hover" },
+    stats: { hp: 450, armour: 6, speed: 10.8, turn: 2.02, pivot: true, crossesWater: true, drive: "hover", hover: .3, seats: ["driver", "gunner", "commander", "passenger", "passenger", "passenger"],
+             weapon: "vRockets", weapon2: "vMg", k: 1, deck: .6, top: 1.8, turret: { prop: "archTurretLight", x: 0, y: 1.8, traverse: 2.6 }, gun: { fwd: 0, h: 2.55, barrel: 1.79 },
+             tank: 160, burn: .028, cost: 225, build: 50, wreck: "debrisApcHulk", bbox: [6, 2.58, 3] } },
+  { k: "arch_mk3", mk: "Mk3", nom: "Arch lourd", type: "Coque lourde, chenilles, canon", slots: { primary: "vCannon", turret: "heavy", secondary: "vPintleAt", hull: "heavy", mobility: "tracks" },
+    stats: { hp: 780, armour: 15, speed: 4.88, turn: 1.01, pivot: true, seats: ["driver", "gunner", "commander", "passenger", "passenger"], weapon: "vCannon", weapon2: "vPintleAt", k: 1.167, deck: .992, top: 2.392,
+             turret: { prop: "archTurretHeavy", x: -.3, y: 2.392, traverse: 1.2 }, gun: { fwd: -.3, h: 3.217, barrel: 4.84 }, tank: 200, burn: .034, cost: 365, build: 60, wreck: "debrisTankHulk", bbox: [7, 3.49, 3.5] } },
+];
 
 // --- construction d'un modèle à partir d'une recette JSON, avec dimensions réelles (bbox) et roues qui tournent.
 // Le jeu anime les roues d'un modèle quand celui-ci déclare « wheel » (centres, largeur, rayon, textures du pneu et de la jante).
@@ -285,6 +390,53 @@ function installerHumvee(etat) {
   };
 }
 
+
+// --- antennes radar qui tournent (AA Mk2 et Mk3) : une pièce ajoutée sur la tourelle, que l'on fait tourner à chaque image
+function installerRadars(etat) {
+  const NOMS = Object.keys(RADARS).map((k) => ["prop:" + NS + k, RADARS[k]]);
+  const geos = new Map();
+  let mat = null, raf = 0, prec = performance.now();
+  function geometrie(m, def) {
+    if (geos.has(def)) return geos.get(def);
+    const G = m.geometry.constructor, A = m.geometry.attributes.position.constructor, pos = [], nor = [], col = [];
+    const faces = [[0, 1, [1, 0, 0]], [0, -1, [-1, 0, 0]], [1, 1, [0, 1, 0]], [1, -1, [0, -1, 0]], [2, 1, [0, 0, 1]], [2, -1, [0, 0, -1]]];
+    for (const [w, h, d, x, y, z, c] of def.boites) {
+      const demi = [w / 2, h / 2, d / 2], centre = [x, y + h / 2, z], rgb = [(c >> 16 & 255) / 255, (c >> 8 & 255) / 255, (c & 255) / 255].map((v) => v ** 2.2);
+      for (const [ax, sg, n] of faces) {
+        const u = (ax + 1) % 3, v = (ax + 2) % 3, coin = (a, b) => { const p = [0, 0, 0]; p[ax] = sg * demi[ax]; p[u] = a * demi[u]; p[v] = b * demi[v]; return p.map((q, i) => q + centre[i]); };
+        const q = sg > 0 ? [coin(-1, -1), coin(1, -1), coin(1, 1), coin(-1, -1), coin(1, 1), coin(-1, 1)] : [coin(-1, -1), coin(1, 1), coin(1, -1), coin(-1, -1), coin(-1, 1), coin(1, 1)];
+        for (const p of q) { pos.push(...p); nor.push(...n); col.push(...rgb); }
+      }
+    }
+    const g = new G(); g.setAttribute("position", new A(new Float32Array(pos), 3)); g.setAttribute("normal", new A(new Float32Array(nor), 3)); g.setAttribute("color", new A(new Float32Array(col), 3));
+    g.computeBoundingBox(); g.computeBoundingSphere(); geos.set(def, g); return g;
+  }
+  const anim = () => {
+    raf = requestAnimationFrame(anim);
+    const t = performance.now(), dt = Math.min(.1, (t - prec) / 1000); prec = t;
+    const g = window.__game, liste = g && (g.vehicleAll || g.vehicles); if (!liste) return;
+    for (const v of liste) {
+      if (!v || v.dead || typeof v.kind !== "string" || !v.kind.startsWith(NS + "aa_") || !v.mesh) continue;
+      let r = v._vrRadar;
+      if (!r || !r.parent || r.parent.parent == null) {
+        r = null;
+        v.mesh.traverse((o) => {
+          if (r || !o.isMesh || typeof o.name !== "string") return;
+          const e = NOMS.find(([n]) => o.name === n || o.name.startsWith(n + ":")); if (!e) return;
+          const def = e[1];
+          if (!mat) mat = new o.material.constructor({ vertexColors: true, flatShading: true });
+          r = new o.constructor(geometrie(o, def), mat); r.name = "radar"; r.castShadow = true; r.userData.vitesse = def.vitesse;
+          r.position.set(...def.pivot); o.add(r); etat.radars = (etat.radars || 0) + 1;
+        });
+        v._vrRadar = r; if (!r) continue;
+      }
+      r.rotation.y += r.userData.vitesse * dt;
+    }
+  };
+  raf = requestAnimationFrame(anim);
+  return () => cancelAnimationFrame(raf);
+}
+
 export default function setup(api) {
   const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [], roues: {} };
 
@@ -293,6 +445,8 @@ export default function setup(api) {
     try { api.registerRecipe(id, modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
 
+  let finRadars = null;
+  try { finRadars = installerRadars(etat); } catch (err) { etat.erreurs.push("radars : " + (err?.message || err)); }
   let finHumvee = null;
   try { finHumvee = installerHumvee(etat); } catch (err) { etat.erreurs.push("humvee : " + (err?.message || err)); }
 
@@ -306,10 +460,30 @@ export default function setup(api) {
     if (!b) { etat.erreurs.push("véhicule de base introuvable : " + base); continue; }
     for (const v of liste) {
       const d = JSON.parse(JSON.stringify(b));
-      Object.assign(d, v.stats, { name: v.nom, prop: P(v.prop), bbox: TAILLE[P(v.prop)] });
+      Object.assign(d, v.stats, { name: v.nom });
+      if (v.prop) { d.prop = P(v.prop); d.bbox = TAILLE[P(v.prop)]; } else { d.prop = null; if (!v.stats.bbox && b.bbox) d.bbox = b.bbox.slice(); }
+      if (v.sections && d.sections) {           // véhicule articulé : modèle avant et arrière
+        d.sections.front = { ...d.sections.front, prop: P(v.sections[0]), bbox: TAILLE[P(v.sections[0])] };
+        d.sections.rear = { ...d.sections.rear, prop: P(v.sections[1]), bbox: TAILLE[P(v.sections[1])] };
+      }
       if (v.stats.turret === null) d.turret = null;
+      if (v.stats.gunPart === null) delete d.gunPart;   // le tube fait partie de notre tourelle
       delete d.compose;
       ajout[P(v.k)] = d;
+    }
+  }
+  // véhicule Arch : assemblages fixes, construits par le jeu à partir des pièces de l'éditeur
+  {
+    const b = table.arch;
+    if (!b) etat.erreurs.push("véhicule de base introuvable : arch");
+    else for (const a of ARCH) {
+      const d = JSON.parse(JSON.stringify(b)), s = a.stats;
+      Object.assign(d, s, { name: a.nom, arch: true, prop: null, noPool: false, model: "AV-" + a.mk.toUpperCase(),
+        turret: { ...s.turret, arch: { ...a.slots } }, archParts: { k: s.k, deck: s.deck, top: s.top, slots: { ...a.slots } },
+        info: a.type + " (assemblage Arch fixe, construit au Motor Pool)" });
+      if (a.slots.mobility !== "hover") { delete d.drive; delete d.hover; delete d.crossesWater; }
+      for (const x of ["k", "deck", "top", "compose"]) delete d[x];
+      ajout[P(a.k)] = d;
     }
   }
   try { etat.vehicules = api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
@@ -359,7 +533,7 @@ export default function setup(api) {
   const style = document.createElement("style");
   style.id = "vehicules-realistes-style";
   style.textContent = `
-    .vb [data-vb-tile^="${NS}"]{display:none!important}
+    .vb [data-vb-tile^="${NS}"]:not([data-vb-tile^="${NS}arch_"]){display:none!important}
     .vb [data-vb-tile].vr-base{outline:2px solid #e4b21e;outline-offset:-2px}
     .vr-row{display:flex;gap:8px;margin:0 0 10px 0;flex-wrap:wrap}
     .vr-row__t{width:100%;font:600 11px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:1.5px;color:#9a9a8a}
@@ -434,6 +608,7 @@ export default function setup(api) {
 
   return () => {
     finHumvee?.();
+    finRadars?.();
     clearInterval(boucle);
     vbObs?.disconnect();
     clearInterval(minuterie);
