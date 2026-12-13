@@ -5,7 +5,8 @@
 import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
 import { CHARS } from "./chars.js?v=1.4.0";
 import { NOUVEAUX, RADARS } from "./nouveaux.js?v=1.5.0";
-const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX };
+import { BLINDES } from "./blindes.js?v=1.6.0";
+const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX, ...BLINDES };
 
 // --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
 // La recette ci-dessous n'est qu'une silhouette aux mêmes dimensions : le jeu s'en sert pour la taille,
@@ -24,7 +25,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -53,6 +54,19 @@ const VARIANTES = {
       stats: { hp: 540, armour: 8, speed: 7.5, cost: 190, build: 60, bbox: [7.8, 2.9, 3.0],
                turret: { prop: P("apc_mk3_tourelle"), x: .6, y: 1.91, traverse: 2.8 }, gun: { fwd: .6, h: 2.39, barrel: 3.6 },
                info: "8x8 blindé, tourelle téléopérée 25 mm, grilles anti-roquettes, emporte 6" } },
+    { k: "maxxpro", mk: "MaxxPro", nom: "MRAP MaxxPro", type: "MRAP 4x4 M1224, tourelleau M2", prop: "maxxpro",
+      stats: { hp: 480, armour: 7, speed: 8.5, cost: 130, build: 48, weapon: "vMg", gunPart: null,
+               turret: { prop: P("maxxpro_tourelle"), x: -.95, y: 2.72, traverse: 2.5 }, gun: { fwd: -.95, h: 3.38, barrel: 1.7 },
+               info: "MRAP 4x4 à capsule blindée et coque en V, tourelleau mitrailleuse lourde M2, emporte 6" } },
+    { k: "cougar", mk: "Cougar", nom: "MRAP Cougar", type: "MRAP 6x6, tourelleau M2", prop: "cougar",
+      stats: { hp: 560, armour: 8, speed: 7.5, cost: 150, build: 55, weapon: "vMg", gunPart: null,
+               turret: { prop: P("cougar_tourelle"), x: -1.1, y: 2.72, traverse: 2.5 }, gun: { fwd: -1.1, h: 3.38, barrel: 1.7 },
+               info: "MRAP 6x6 monocoque à coque en V, pare-brise incliné, tourelleau M2, emporte 10" } },
+    { k: "bradley", mk: "M2A3", nom: "Bradley M2A3", type: "Blindé d'infanterie, 25 mm + missiles TOW", prop: "bradley",
+      stats: { hp: 680, armour: 9, speed: 7, cost: 210, build: 70, weapon2: "vPintleAt", gunPart: null,
+               seats: ["driver", "gunner", "commander", "passenger", "passenger", "passenger"],
+               turret: { prop: P("bradley_tourelle"), x: .2, y: 2.0, traverse: 2.2 }, gun: { fwd: .2, h: 2.35, barrel: 3.55 }, gun2: { fwd: .2, along: .5, side: 1.3, h: 2.61 },
+               info: "véhicule de combat d'infanterie chenillé, canon de 25 mm, missiles antichars TOW, emporte 6" } },
   ],
   truck: [
     { k: "camion_mk1", mk: "Mk1", nom: "Camion Mk1", type: "6x6 cabine ouverte", prop: "camion_mk1",
@@ -75,6 +89,10 @@ const VARIANTES = {
       stats: { hp: 1150, armour: 18, speed: 4.2, cost: 300, build: 95,
                turret: { prop: P("char_mk3_tourelle"), x: -.2, y: 1.55, traverse: 1.0 }, gun: { fwd: -.2, h: 2.05, barrel: 6.55 }, gun2: { fwd: -.2, along: .95, side: -.7, h: 2.8 },
                info: "char lourd, blindage réactif, grilles anti-roquettes, 2 mitrailleuses" } },
+    { k: "sherman_m4", mk: "M4", nom: "Sherman M4", type: "Char moyen de 1944, canon de 75 mm", prop: "sherman_m4",
+      stats: { hp: 750, armour: 11, speed: 6.5, cost: 190, build: 65, gunPart: null,
+               turret: { prop: P("sherman_m4_tourelle"), x: .15, y: 1.84, traverse: 1.4 }, gun: { fwd: .15, h: 2.23, barrel: 3.6 }, gun2: { fwd: .15, along: .5, side: -.4, h: 3.06 },
+               info: "char moyen M4 Sherman, canon de 75 mm, mitrailleuse lourde .50 sur la tourelle" } },
   ],
 };
 
@@ -102,6 +120,10 @@ Object.assign(VARIANTES, {
     { k: "obusier_mk3", mk: "Mk3", nom: "Obusier lourd sur roues", type: "8x8 blindé, tourelle automatisée", prop: "obusier_mk3",
       stats: { hp: 460, armour: 6, speed: 6.5, turn: 1.1, pivot: false, cost: 210, build: 75, gunPart: null, turret: T("obusier_mk3_tourelle", -1.3, 1.85, .6),
                gun: { fwd: -1.3, h: 2.63, barrel: 9.1 }, info: "obusier lourd sur 8x8 blindé, tourelle automatisée, tube long" } },
+    { k: "himars", mk: "M142", nom: "M142 HIMARS", type: "Lance-roquettes sur 6x6", prop: "himars",
+      stats: { hp: 420, armour: 4, speed: 8, turn: 1.2, pivot: false, cost: 240, build: 75, weapon: "vRockets", minRange: 15, gunPart: null,
+               turret: { prop: P("himars_tourelle"), x: -2.0, y: 1.56, traverse: 1.0 }, gun: { fwd: -2.0, h: 3.76, barrel: 2.4 },
+               info: "lance-roquettes sur camion 6x6 FMTV, 6 roquettes guidées, ne tire pas à moins de 15 m, fragile" } },
   ],
   aaHalftrack: [
     { k: "aa_mk1", mk: "Mk1", nom: "Semi-chenillé AA", type: "Bitube de 20 mm", prop: "aa_mk1",
@@ -511,6 +533,18 @@ export default function setup(api) {
       return m;
     } });
   };
+  // --- portée minimale (HIMARS) : le jeu ne connaît que la portée maximale des armes de véhicule.
+  // Si la cible est plus près que « minRange », l'arme principale ne tire pas.
+  const porteeMin = (v) => {
+    if (v._vrMin || !v.def || !v.def.minRange || typeof v.fire !== "function") return;
+    v._vrMin = true;
+    const fire = v.fire, min = v.def.minRange;
+    v.fire = function (t, w, sec) {
+      const c = this.target;
+      if (!sec && c && c.pos && Math.hypot(c.pos.x - this.pos.x, c.pos.z - this.pos.z) < min) return;
+      return fire.call(this, t, w, sec);
+    };
+  };
   const reparer = () => {
     const g = window.__game;
     const liste = g && (g.vehicleAll || g.vehicles);
@@ -518,6 +552,7 @@ export default function setup(api) {
     for (const v of liste) {
       if (!v || typeof v.kind !== "string" || !v.kind.startsWith(NS) || v.dead) continue;
       try { mitrailleuse(v); } catch (err) { etat.erreurs.push("mitrailleuse : " + (err?.message || err)); }
+      try { porteeMin(v); } catch (err) { etat.erreurs.push("portée minimale : " + (err?.message || err)); }
       const bon = TAILLE[v.prop];
       if (!bon || (v.bbox && v.bbox[0] === bon[0] && v.bbox[2] === bon[2])) continue;
       const avant = Math.max(v.len || 2, v.width || 2);

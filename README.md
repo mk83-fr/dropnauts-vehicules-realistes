@@ -11,6 +11,14 @@ Ajoute trois versions — **Mk1, Mk2, Mk3** — au **buggy**, à l'**APC** et au
 Prix en ravitaillement. Plus le Mk est élevé, plus le véhicule est solide (points de vie, blindage). Le nombre de places est le même que le véhicule standard.
 
 
+## Nouveautés 1.6.0
+
+Cinq véhicules réels en plus, à choisir dans la ligne « VERSION » du Motor Pool :
+
+- **Char** : Sherman M4 (canon de 75 mm, mitrailleuse lourde .50 sur la tourelle).
+- **APC** : MRAP MaxxPro (4x4, tourelleau M2, emporte 6), MRAP Cougar (6x6, tourelleau M2, emporte 10) et Bradley M2A3 (chenillé, canon de 25 mm et missiles antichars TOW qui partent du lanceur sur le côté de la tourelle).
+- **Obusier** : M142 HIMARS, camion 6x6 qui tire de vraies salves de 6 roquettes depuis sa nacelle. Il ne peut pas tirer sur un ennemi à moins de 15 m.
+
 ## Nouveautés 1.5.0
 
 Trois versions (Mk1, Mk2, Mk3) en plus pour 10 véhicules, à choisir dans la ligne « VERSION » du Motor Pool :
