@@ -1,4 +1,4 @@
-# Véhicules réalistes (mod Dropnauts)
+# Arsenal Blindé (mod Dropnauts)
 
 Ajoute trois versions — **Mk1, Mk2, Mk3** — au **buggy**, à l'**APC** et au **camion cargo**, chacune avec son propre modèle 3D (formes arrondies, vrais pneus, camouflage désert numérique ou forêt OTAN, usure, poussière, marquages au pochoir).
 
