@@ -25,7 +25,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -475,11 +475,14 @@ export default function setup(api) {
   for (const [id, r] of Object.entries(RECETTES)) etat.roues[id] = (r.wheel || roues(r)).reduce((a, g) => a + (g.pts ? g.pts.length : 1), 0);
 
   // --- nouveaux véhicules : copies des véhicules du jeu avec leur modèle et leurs statistiques
-  const table = api.getTable("VEHICLES") || {};
-  const ajout = {};
+  // Certains véhicules du jeu (bulldozer, ambulance, traîneau, chenillette, Arch…) sont ajoutés à la table plus tard,
+  // quand leur module se charge : on ajoute leurs versions dès qu'ils apparaissent.
+  const construire = (table, bases) => {
+  const ajout = {}, manquants = [];
   for (const [base, liste] of Object.entries(VARIANTES)) {
+    if (!bases.includes(base)) continue;
     const b = table[base];
-    if (!b) { etat.erreurs.push("véhicule de base introuvable : " + base); continue; }
+    if (!b) { manquants.push(base); continue; }
     for (const v of liste) {
       const d = JSON.parse(JSON.stringify(b));
       Object.assign(d, v.stats, { name: v.nom });
@@ -496,9 +499,9 @@ export default function setup(api) {
   }
   // véhicule Arch : assemblages fixes, construits par le jeu à partir des pièces de l'éditeur
   {
-    const b = table.arch;
-    if (!b) etat.erreurs.push("véhicule de base introuvable : arch");
-    else for (const a of ARCH) {
+    const b = bases.includes("arch") ? table.arch : null;
+    if (bases.includes("arch") && !b) manquants.push("arch");
+    else if (b) for (const a of ARCH) {
       const d = JSON.parse(JSON.stringify(b)), s = a.stats;
       Object.assign(d, s, { name: a.nom, arch: true, prop: null, noPool: false, model: "AV-" + a.mk.toUpperCase(),
         turret: { ...s.turret, arch: { ...a.slots } }, archParts: { k: s.k, deck: s.deck, top: s.top, slots: { ...a.slots } },
@@ -508,8 +511,26 @@ export default function setup(api) {
       ajout[P(a.k)] = d;
     }
   }
-  try { etat.vehicules = api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
-  if (etat.erreurs.length) console.warn("[véhicules réalistes]", etat.erreurs);
+  return { ajout, manquants };
+  };
+  const ajouter = (bases) => {
+    const { ajout, manquants } = construire(api.getTable("VEHICLES") || {}, bases);
+    if (Object.keys(ajout).length) {
+      try { etat.vehicules += api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+    }
+    return manquants;
+  };
+  let attente = ajouter([...Object.keys(VARIANTES), "arch"]), essais = 0;
+  const minuterieBases = setInterval(() => {
+    if (!attente.length || ++essais > 600) {
+      clearInterval(minuterieBases);
+      for (const base of attente) etat.erreurs.push("véhicule de base introuvable : " + base);
+      if (etat.erreurs.length) console.warn("[véhicules réalistes]", etat.erreurs);
+      return;
+    }
+    try { attente = ajouter(attente); } catch (err) { etat.erreurs.push("ajout différé : " + (err?.message || err)); attente = []; }
+  }, 1000);
+  etat.enAttente = () => attente.slice();
 
 
   // --- véhicules déjà posés (sauvegardes) : ils gardent l'ancienne taille 2 x 2 x 2, on les remet à la bonne taille
@@ -647,6 +668,7 @@ export default function setup(api) {
     clearInterval(boucle);
     vbObs?.disconnect();
     clearInterval(minuterie);
+    clearInterval(minuterieBases);
     window.removeEventListener("pointerdown", clic, true);
     style.remove();
     document.querySelectorAll(".vr-row").forEach((r) => r.remove());
