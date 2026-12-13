@@ -25,7 +25,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.6.1";
+const VERSION = "1.6.2";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -239,8 +239,12 @@ function modele(id, r, bbox) {
     id, name: id, bbox: bbox || undefined,
     build(n) {
       if (r.origin) n.origin = [r.origin[0], r.origin[1]];
+      // le jeu refuse un modèle de plus de 16 textures : on ne déclare que celles que le modèle utilise vraiment
+      const utiles = new Set(r.parts.map((p) => p.tile).filter((t) => t != null));
+      for (const g of listeRoues) for (const t of g.tiles || []) utiles.add(t);
       const tuiles = new Map();
       for (const [nom, t] of Object.entries(r.tiles || {})) {
+        if (!utiles.has(nom)) continue;
         tuiles.set(nom, n.tile(nom, (l) => { l.fill(t.color ?? 8421504); for (const [c, ...d] of t.fx || []) l[c](...d); },
           t.mat || t.sway != null ? { mat: t.mat, sway: t.sway } : null));
       }
