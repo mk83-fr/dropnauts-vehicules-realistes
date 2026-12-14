@@ -6,6 +6,7 @@ import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
 import { CHARS } from "./chars.js?v=1.4.0";
 import { NOUVEAUX, RADARS } from "./nouveaux.js?v=1.5.0";
 import { BLINDES } from "./blindes.js?v=1.6.0";
+import * as DETAIL from "./detail/detail.js?v=1.7.0";
 const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX, ...BLINDES };
 
 // --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
@@ -25,7 +26,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.6.2";
+const VERSION = "1.7.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -303,6 +304,9 @@ function taille(r) {
 }
 const TAILLE = {};
 for (const [id, r] of Object.entries(RECETTES)) TAILLE[id] = taille(r);
+// Modèles détaillés (bibliothèque de formes) : ils remplacent les anciennes recettes des buggys, APC, camions et chars, avec leurs vraies dimensions
+const DETAILLES = {};
+for (const nom of Object.keys(DETAIL.MODELES)) { try { TAILLE[NS + nom] = DETAIL.taille(nom); DETAILLES[NS + nom] = nom; } catch (err) { console.warn("[véhicules réalistes] modèle détaillé", nom, err); } }
 const BASE_DE = {};
 for (const [base, liste] of Object.entries(VARIANTES)) for (const v of liste) BASE_DE[P(v.k)] = base;
 
@@ -468,7 +472,7 @@ export default function setup(api) {
 
   // --- modèles 3D
   for (const [id, r] of Object.entries(RECETTES)) {
-    try { api.registerRecipe(id, modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+    try { api.registerRecipe(id, DETAILLES[id] ? DETAIL.recette(DETAILLES[id], r, Object.values(RECETTES), TAILLE[id]) : modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
 
   let finRadars = null;
