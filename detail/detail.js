@@ -61,8 +61,11 @@ export function recette(nom, ancienne, toutes, bbox) {
       };
       const spin = [];
       MODELES[nom]({ forme: (t, m, o = {}) => F.poser(n, tuile(t), F.transformer(m, o)), roue: (g) => roues.push(g), tourne: (g) => spin.push(g) });
-      if (spin.length) { const l = Array.isArray(n.spin) ? n.spin : (n.spin = n.spin ? [n.spin] : []); for (const g of spin) l.push(g); }
-      const w = rouesJeu(roues);
+      const vraies = (ts) => [...new Set(ts.map((t) => choix(t).nom))].filter((nm) => tuiles.has(nm));
+      const sp = spin.map((g) => ({ ...g, tiles: vraies(g.tiles) })).filter((g) => g.tiles.length);
+      if (sp.length) { const l = Array.isArray(n.spin) ? n.spin : (n.spin = n.spin ? [n.spin] : []); for (const g of sp) l.push(g); }
+      // les tuiles des roues et des hélices doivent être celles réellement créées pour ce modèle (sinon le jeu refuse le modèle)
+      const w = rouesJeu(roues).map((g) => ({ ...g, tiles: vraies(g.tiles) })).filter((g) => g.tiles.length);
       if (w.length) { const liste = n.wheel || (n.wheel = []); for (const g of w) liste.push(g); }
     },
   };
