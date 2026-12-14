@@ -2,7 +2,7 @@
 // Chaque arme renvoie une liste de pièces { tuile, m } orientée vers +x (origine = tourillon / fixation),
 // à poser avec poserArme(B, pieces, opts) — B.forme(tuile, maillage, opts) comme pour les chars.
 // Tuiles utilisées : "acier" (métal), "sombre" (âme, ouvertures), "vitre" (optiques), "camo" (peinture du véhicule).
-import * as F from "./formes.js";
+import * as F from "./formes.js?v=1.8.0";
 const PI2 = Math.PI / 2;
 const P = (tuile, m, o) => ({ tuile, m: o ? F.transformer(m, o) : m });
 const cyl = (r, l, cotes = 12, o = {}) => F.transformer(F.prisme(r, l, cotes, { rHaut: o.rHaut ?? r, chanfrein: o.ch ?? 0 }), { rz: -PI2, x: o.x || 0, y: o.y || 0, z: o.z || 0 }); // le long de +x

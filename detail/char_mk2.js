@@ -1,8 +1,8 @@
 // Char Mk2 détaillé, construit avec la bibliothèque de formes.
 // construire(B) : B.forme(tuile, maillage, opts) ajoute un maillage (opts : x, y, z, rx, ry, rz).
 // Deux modèles : la caisse (chenilles comprises) et la tourelle (pivot à l'origine, canon vers +x).
-import * as F from "./formes.js";
-import * as A from "./armes.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
 
 const PI2 = Math.PI / 2;
 const disque = (r, ep, cotes = 12) => F.transformer(F.prisme(r, ep, cotes, { chanfrein: Math.min(ep * 0.3, r * 0.15) }), { rx: PI2, z: -ep / 2 }); // axe selon z, centré

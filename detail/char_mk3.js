@@ -1,7 +1,7 @@
 // Char Mk3 détaillé : char lourd d'assaut (8,5 m, 7 galets doubles, blindage réactif, grilles anti-roquettes, sable).
-import * as F from "./formes.js";
-import * as A from "./armes.js";
-import { PI2, disque, train, surPente } from "./char_commun.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
+import { PI2, disque, train, surPente } from "./char_commun.js?v=1.8.0";
 
 export function caisse(B) {
   B.forme("ventre", F.extrusion([[-3.95, 0.4], [3.5, 0.4], [4.12, 0.86], [4.12, 1.0], [-3.95, 1.0]], 2.4, { chanfrein: 0.05 }));

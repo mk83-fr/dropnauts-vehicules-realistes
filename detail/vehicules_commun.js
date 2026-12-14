@@ -1,6 +1,6 @@
 // Pièces communes des véhicules à roues détaillés (bibliothèque de formes).
 // B.forme(tuile, maillage, opts) ajoute une forme ; B.roue(entrée) déclare une roue au jeu (pour qu'elle tourne).
-import * as F from "./formes.js";
+import * as F from "./formes.js?v=1.8.0";
 export const PI2 = Math.PI / 2;
 const T = (m, o) => F.transformer(m, o);
 

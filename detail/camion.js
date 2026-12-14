@@ -1,7 +1,7 @@
 // Camions 6x6 détaillés Mk1 / Mk2 / Mk3 (bibliothèque de formes).
-import * as F from "./formes.js";
-import * as A from "./armes.js";
-import { PI2, roue, essieu, phare, feu, retro, jerrycan, tube, vitre, calandre, bache, pareBuffle, marque } from "./vehicules_commun.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
+import { PI2, roue, essieu, phare, feu, retro, jerrycan, tube, vitre, calandre, bache, pareBuffle, marque } from "./vehicules_commun.js?v=1.8.0";
 
 // Châssis : longerons, réservoirs, coffre à batteries, plateau à ridelles (de xb0 à xb1)
 function chassis(B, { x0, x1, yl, demi, xb0, xb1, yb, lb, tuile }) {

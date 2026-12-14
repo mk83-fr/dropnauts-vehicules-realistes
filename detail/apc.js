@@ -1,7 +1,7 @@
 // Blindés de transport de troupes détaillés Mk1 / Mk2 / Mk3 (bibliothèque de formes).
-import * as F from "./formes.js";
-import * as A from "./armes.js";
-import { PI2, roue, essieu, phare, feu, retro, jerrycan, tube, vitre, calandre, marque } from "./vehicules_commun.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
+import { PI2, roue, essieu, phare, feu, retro, jerrycan, tube, vitre, calandre, marque } from "./vehicules_commun.js?v=1.8.0";
 const T = F.transformer;
 
 // Flancs : coffres, rivets et marchepieds communs

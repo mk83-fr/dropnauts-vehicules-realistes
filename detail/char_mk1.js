@@ -1,7 +1,7 @@
 // Char Mk1 détaillé : char léger de reconnaissance (6 m, 5 galets, canon court, paquetages).
-import * as F from "./formes.js";
-import * as A from "./armes.js";
-import { PI2, disque, train, sac } from "./char_commun.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
+import { PI2, disque, train, sac } from "./char_commun.js?v=1.8.0";
 
 export function caisse(B) {
   B.forme("ventre", F.extrusion([[-2.85, 0.3], [2.35, 0.3], [2.95, 0.64], [2.95, 0.78], [-2.85, 0.78]], 1.9, { chanfrein: 0.04 }));

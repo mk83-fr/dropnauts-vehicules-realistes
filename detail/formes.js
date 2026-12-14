@@ -28,7 +28,7 @@ export function fusion(...ms) {
   const r = maillage();
   for (const m of ms) {
     const o = r.pos.length / 3;
-    r.pos.push(...m.pos); r.nor.push(...m.nor); r.uv.push(...m.uv);
+    for (const v of m.pos) r.pos.push(v); for (const v of m.nor) r.nor.push(v); for (const v of m.uv) r.uv.push(v);
     for (const i of m.idx) r.idx.push(i + o);
   }
   return r;

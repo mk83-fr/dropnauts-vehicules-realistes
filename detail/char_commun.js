@@ -1,5 +1,5 @@
 // Éléments communs aux chars détaillés (train de roulement, petits équipements).
-import * as F from "./formes.js";
+import * as F from "./formes.js?v=1.8.0";
 export const PI2 = Math.PI / 2;
 // Disque (prisme couché) : axe selon z, centré sur z
 export const disque = (r, ep, cotes = 12) => F.transformer(F.prisme(r, ep, cotes, { chanfrein: Math.min(ep * 0.3, r * 0.15) }), { rx: PI2, z: -ep / 2 });

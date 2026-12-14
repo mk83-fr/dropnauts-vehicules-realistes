@@ -1,7 +1,7 @@
 // Buggys détaillés Mk1 / Mk2 / Mk3 (bibliothèque de formes). Repère : x avant, y haut, z côté ; origine au centre au sol.
-import * as F from "./formes.js";
-import * as A from "./armes.js";
-import { PI2, roue, essieu, phare, feu, retro, jerrycan, siege, tube, vitre, calandre, pareBuffle, marque } from "./vehicules_commun.js";
+import * as F from "./formes.js?v=1.8.0";
+import * as A from "./armes.js?v=1.8.0";
+import { PI2, roue, essieu, phare, feu, retro, jerrycan, siege, tube, vitre, calandre, pareBuffle, marque } from "./vehicules_commun.js?v=1.8.0";
 
 // Mk1 : tout-terrain ultraléger, châssis tubulaire et arceaux, mitrailleuse sur pivot (canon : avant 0,5 m, hauteur 1,96 m)
 export function buggy_mk1(B) {
