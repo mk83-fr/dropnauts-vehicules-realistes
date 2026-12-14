@@ -11,6 +11,14 @@ Ajoute trois versions — **Mk1, Mk2, Mk3** — au **buggy**, à l'**APC** et au
 Prix en ravitaillement. Plus le Mk est élevé, plus le véhicule est solide (points de vie, blindage). Le nombre de places est le même que le véhicule standard.
 
 
+## Nouveautés 1.8.0
+
+Modèles 3D refaits avec une bibliothèque de formes (soudures, blindage grillagé, suspensions, pneus militaires, vérins, câbles, paquetage…) : ambulances, bulldozers, M142 HIMARS, motos, Bradley M2A3, obusiers, marcheurs, semi-chenillé AA, aéroglisseurs (hélices qui tournent) et chenillettes des neiges. Dimensions, roues, chenilles et points de tir inchangés.
+
+## Nouveautés 1.7.0
+
+Buggys Mk1-Mk2, APC, camions et chars refaits avec des modèles détaillés (roues à crampons qui tournent, armes modélisées).
+
 ## Nouveautés 1.6.0
 
 Cinq véhicules réels en plus, à choisir dans la ligne « VERSION » du Motor Pool :

@@ -6,7 +6,7 @@ import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
 import { CHARS } from "./chars.js?v=1.4.0";
 import { NOUVEAUX, RADARS } from "./nouveaux.js?v=1.5.0";
 import { BLINDES } from "./blindes.js?v=1.6.0";
-import * as DETAIL from "./detail/detail.js?v=1.7.0";
+import * as DETAIL from "./detail/detail.js?v=1.8.0";
 const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX, ...BLINDES };
 
 // --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
@@ -26,7 +26,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
