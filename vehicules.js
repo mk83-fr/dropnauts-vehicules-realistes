@@ -6,7 +6,7 @@ import { RECETTES as RECETTES_BASE } from "./recettes.js?v=1.4.0";
 import { CHARS } from "./chars.js?v=1.4.0";
 import { NOUVEAUX, RADARS } from "./nouveaux.js?v=1.5.0";
 import { BLINDES } from "./blindes.js?v=1.6.0";
-import * as DETAIL from "./detail/detail.js?v=1.8.1";
+import * as DETAIL from "./detail/detail.js?v=1.8.2";
 const RECETTES = { ...RECETTES_BASE, ...CHARS, ...NOUVEAUX, ...BLINDES };
 
 // --- Humvee (Buggy Mk3) : vrai modèle 3D chargé depuis modeles/humvee.json.
@@ -26,7 +26,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.8.1";
+const VERSION = "1.8.2";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -521,10 +521,19 @@ export default function setup(api) {
   }
   return { ajout, manquants };
   };
+  const REGLAGES_TARDIFS = ["gun2", "minRange", "utility", "litters", "drive", "crossesWater", "hover", "heated", "sections", "arch", "model", "dps", "archParts", "noPool"];
   const ajouter = (bases) => {
     const { ajout, manquants } = construire(api.getTable("VEHICLES") || {}, bases);
     if (Object.keys(ajout).length) {
-      try { etat.vehicules += api.patchTable({ table: "VEHICLES", add: ajout }).added; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+      // Le jeu signale un « problème » pour chaque réglage qu'il ne connaît pas encore au chargement (civières, survol,
+      // remorque, seconde arme…), alors que ses modules ou ce mod s'en servent ensuite : on les pose sur la fiche une fois créée.
+      const plus = {};
+      for (const [id, d] of Object.entries(ajout)) for (const c of REGLAGES_TARDIFS) if (c in d) { (plus[id] ||= {})[c] = d[c]; delete d[c]; }
+      try {
+        etat.vehicules += api.patchTable({ table: "VEHICLES", add: ajout }).added;
+        const table = api.getTable("VEHICLES");
+        for (const [id, p] of Object.entries(plus)) { if (table?.[id]) Object.assign(table[id], p); else etat.erreurs.push("fiche absente : " + id); }
+      } catch (err) { etat.erreurs.push(String(err?.message || err)); }
     }
     return manquants;
   };
