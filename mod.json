@@ -1,8 +1,8 @@
 {
   "id": "mickael.vehicules",
   "name": "Arsenal Blindé",
-  "version": "1.8.2",
-  "description": "Versions Mk1, Mk2 et Mk3 du buggy, de l'APC, du camion cargo et du char, avec modèles 3D réalistes et camouflages. Choix de la version dans le menu du Motor Pool. Nécessite « Autoriser le code ». Crédit : « Humvee » par 8sianDude (sketchfab.com/haoliu95), CC-BY 4.0.",
+  "version": "1.9.0",
+  "description": "EN: Several versions of the game's vehicles (buggy, APC, truck, tank, motorcycle, howitzer, anti-air, ambulance, bulldozer, walkers…) with realistic 3D models and camouflage. Choose the version in the Motor Pool menu. Credit: “Humvee” by 8sianDude (sketchfab.com/haoliu95), CC-BY 4.0. In English or French, following the game's language. Needs “run code”. — FR : Versions Mk1, Mk2 et Mk3 du buggy, de l'APC, du camion cargo et du char, avec modèles 3D réalistes et camouflages. Choix de la version dans le menu du Motor Pool. Nécessite « Autoriser le code ». Crédit : « Humvee » par 8sianDude (sketchfab.com/haoliu95), CC-BY 4.0.",
   "author": "Mickael",
   "script": "lanceur.js"
 }
