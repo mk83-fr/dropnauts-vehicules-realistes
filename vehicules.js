@@ -1,4 +1,5 @@
-import { $t } from "./langue.js?v=1.9.0";
+import { $t } from "./langue.js?v=2.0.0";
+import { installerAtelier } from "./atelier.js?v=2.0.0";
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC, au camion, au char, à la moto, à l'obusier, à l'AA, au bulldozer,
 // à l'ambulance, au traîneau, à la chenillette des neiges, au marcheur, au Bastion et au véhicule Arch, avec leurs propres modèles 3D,
@@ -27,7 +28,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "1.9.0";
+const VERSION = "2.0.0";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -472,9 +473,14 @@ export default function setup(api) {
   const etat = window.__vehiculesRealistes = { version: VERSION, recettes: 0, vehicules: 0, erreurs: [], roues: {} };
 
   // --- modèles 3D
+  const mesRecettes = new Map();
   for (const [id, r] of Object.entries(RECETTES)) {
-    try { api.registerRecipe(id, DETAILLES[id] ? DETAIL.recette(DETAILLES[id], r, Object.values(RECETTES), TAILLE[id]) : modele(id, r, TAILLE[id])); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
+    try { const m = DETAILLES[id] ? DETAIL.recette(DETAILLES[id], r, Object.values(RECETTES), TAILLE[id]) : modele(id, r, TAILLE[id]); mesRecettes.set(id, m); api.registerRecipe(id, m); etat.recettes++; } catch (err) { etat.erreurs.push(String(err?.message || err)); }
   }
+
+  // --- atelier de peinture (camouflages)
+  let peintres = null;
+  try { peintres = installerAtelier(api, etat, { variantes: VARIANTES, P, noter: (t) => { if (etat.erreurs.length < 40) etat.erreurs.push(t); } }); for (const [id, m] of mesRecettes) etat.atelier.peinture.recettes.set(id, m); } catch (err) { etat.erreurs.push("atelier : " + (err?.message || err)); }
 
   let finRadars = null;
   try { finRadars = installerRadars(etat); } catch (err) { etat.erreurs.push("radars : " + (err?.message || err)); }
@@ -632,6 +638,7 @@ export default function setup(api) {
 
   const cacheLignes = new Map();
   function ligne(vb) {
+    peintres?.onglet(vb);
     const sel = vb.querySelector("[data-vb-tile].is-sel")?.dataset.vbTile || null;
     const base = sel ? (BASE_DE[sel] || (VARIANTES[sel] ? sel : null)) : null;
     vb.querySelectorAll("[data-vb-tile].vr-base").forEach((t) => { if (t.dataset.vbTile !== base || !BASE_DE[sel]) t.classList.remove("vr-base"); });
@@ -681,6 +688,7 @@ export default function setup(api) {
   const boucle = setInterval(surveiller, 250);
 
   return () => {
+    peintres?.retirer();
     finHumvee?.();
     finRadars?.();
     clearInterval(boucle);

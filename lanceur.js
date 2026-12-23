@@ -1,5 +1,5 @@
 // Version du mod : changer ce numéro force le navigateur à recharger les fichiers.
-const VERSION = "1.9.0-" + Date.now();
+const VERSION = "2.0.0-" + Date.now();
 
 export default async function setup(api) {
   const mod = await import(new URL("./vehicules.js?v=" + VERSION, import.meta.url).href);
