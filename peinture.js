@@ -1,6 +1,6 @@
 // Peinture des véhicules : pose un camouflage sur les plaques d'un véhicule (du mod ou du jeu) sans toucher aux roues, vitres, phares et armes.
 // Le modèle du jeu n'est pas modifié : chaque camouflage a sa copie de la géométrie, partagée entre les véhicules du même modèle.
-import { PEINTURES, motif, TAILLE, BANDE } from "./motifs.js?v=2.0.0";
+import { PEINTURES, motif, TAILLE, BANDE } from "./motifs.js?v=2.0.1";
 
 const PLAQUES = new Set(["blind", "corps", "vert", "camo", "sable", "marque", "porte", "era", "nacelle", "fonte", "etoile", "immat"]);                                // tuiles du mod
 const PLAQUES_JEU = new Set(["hull", "deck", "mark", "glacis", "ramp", "body", "top", "armour", "roof", "skirt", "plate", "cab", "plain", "guard", "tank", "sleeve", "door", "chassis", "cabTop", "floor", "shroud", "hood", "fender", "panel", "bed", "sides", "shell"]);

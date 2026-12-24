@@ -1,7 +1,8 @@
 // Atelier de peinture : onglet « Camouflage » du Motor Pool, achat unique avec le ravitaillement, puis choix du camouflage de chaque véhicule.
-import { $t } from "./langue.js?v=2.0.0";
-import { PEINTURES } from "./motifs.js?v=2.0.0";
-import { creerPeinture } from "./peinture.js?v=2.0.0";
+import { $t } from "./langue.js?v=2.0.1";
+import { adresse } from "./adresse.js?v=2.0.1";
+import { PEINTURES } from "./motifs.js?v=2.0.1";
+import { creerPeinture } from "./peinture.js?v=2.0.1";
 
 const CLE = "arsenalBlinde.peinture", PRIX = 250;
 const STYLE = `#vrc{position:fixed;inset:0;margin:auto;width:min(1180px,95vw);height:min(720px,90vh);z-index:99999;display:flex;flex-direction:column;background:#1c2225;color:#eceae0;font:16px/1.35 Barlow,"Segoe UI",sans-serif;box-shadow:0 20px 60px #000a;border-radius:4px;overflow:hidden}
@@ -39,7 +40,7 @@ export function installerAtelier(api, etat, { variantes, P, noter }) {
   // ---- aperçu 3D : un véhicule d'exposition, dessiné dans une image avec le moteur du jeu
   let mod = null, A = null; const expo = new Map();
   async function classeVehicule() {
-    if (mod) return mod; const u = performance.getEntriesByType("resource").map((e) => e.name).find((n) => /\/assets\/boot-[^/?#]+\.js$/.test(n)) || [...document.querySelectorAll("script[src],link[href]")].map((e) => e.src || e.href).find((n) => /\/assets\/boot-[^/?#]+\.js$/.test(n)); if (!u) return null;
+    if (mod) return mod; const u = await adresse("boot").catch(() => null); if (!u) return null;
     for (const v of Object.values(await import(u))) if (v && typeof v === "object" && typeof v.spawnVehicle === "function" && typeof v.Vehicle === "function") { mod = v; break; } return mod;
   }
   function exemplaire(k) {

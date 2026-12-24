@@ -1,5 +1,5 @@
 // Motifs de camouflage : les mêmes que ceux du mod Soldats réalistes.
-import { $t } from "./langue.js?v=2.0.0";
+import { $t } from "./langue.js?v=2.0.1";
 // nom ; motif ; teintes des pièces unies (jantes, toiles, jerricans, sièges)
 const c = (nom, motif, jante, toile, jerrican, siege, pays) => ({ nom: $t(nom), motif, uni: { jante, toile, jerrican, siege }, pays });
 export const PEINTURES = {

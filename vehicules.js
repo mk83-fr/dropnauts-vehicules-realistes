@@ -1,5 +1,6 @@
-import { $t } from "./langue.js?v=2.0.0";
-import { installerAtelier } from "./atelier.js?v=2.0.0";
+import { $t } from "./langue.js?v=2.0.1";
+import { adresse } from "./adresse.js?v=2.0.1";
+import { installerAtelier } from "./atelier.js?v=2.0.1";
 // Véhicules réalistes — Dropnauts
 // Ajoute 3 versions (Mk1, Mk2, Mk3) au buggy, à l'APC, au camion, au char, à la moto, à l'obusier, à l'AA, au bulldozer,
 // à l'ambulance, au traîneau, à la chenillette des neiges, au marcheur, au Bastion et au véhicule Arch, avec leurs propres modèles 3D,
@@ -28,7 +29,7 @@ const HV_TAILLE = [4.959, 2.595, 2.656];
   ] };
 }
 
-const VERSION = "2.0.0";
+const VERSION = "2.0.1";
 const NS = "mickael.vehicules:";
 const P = (n) => NS + n;
 
@@ -365,8 +366,7 @@ function installerHumvee(etat) {
     return r;
   };
   (async () => {
-    const url = performance.getEntriesByType("resource").map((e) => e.name).find((u) => /\/assets\/three-[^/]*\.js$/.test(u));
-    if (!url) throw new Error("module three introuvable");
+    const url = await adresse("three");
     const T = await import(url);
     for (const k in T) {
       const c = T[k], p = c && c.prototype;
